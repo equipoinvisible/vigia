@@ -4,9 +4,9 @@
 
 **A copilot for your Windows PC: it sees your screen, answers you, draws on top of it, and moves the mouse. It asks before doing anything that cannot be undone.**
 
-The interface is in Spanish for now.
+It speaks English and Spanish: it follows your Windows language, or add `--lang en` or `--lang es`.
 
-![You ask it, it draws on your screen, and does it](docs/vigia.gif)
+![You ask it, it draws on your screen, and does it](docs/vigia-en.gif)
 
 *Recreation: the orb and drawings are from the program; the spreadsheet is made up.*
 
