@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04070D">
+<title>Vigía</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="hud.css">
+</head>
+<body data-fase="listo">
+<div class="fondo" aria-hidden="true"></div>
+<main class="hud">
+
+  <header class="cabeza">
+    <div class="marca">
+      <span class="pulso-vivo" aria-hidden="true"></span>
+      <span class="logo">J.A.R.V.I.S</span>
+      <span class="sub">VISTA</span>
+      <span class="chip-estado" id="chip-conexion">LOCAL</span>
+    </div>
+    <div class="telemetria-sup">
+      <span class="reloj" id="reloj">--:--</span>
+      <button class="icono" id="ocultar" title="Ocultar (Esc)" aria-label="Ocultar">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="rejilla">
+    <div class="col-izquierda">
+
+      <section class="panel nucleo-panel">
+        <div class="nucleo">
+          <div class="orbe" aria-hidden="true">
+            <span class="onda o1"></span>
+            <span class="onda o2"></span>
+            <span class="onda o3"></span>
+            <svg viewBox="0 0 200 200">
+              <defs>
+                <radialGradient id="g-nucleo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" class="g1"/>
+                  <stop offset="48%" class="g2"/>
+                  <stop offset="100%" class="g3"/>
+                </radialGradient>
+                <filter id="brillo" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="5" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <g class="anillo a0"><circle cx="100" cy="100" r="97"/></g>
+              <g class="anillo a1"><circle cx="100" cy="100" r="90"/></g>
+              <g class="anillo a2"><circle cx="100" cy="100" r="76"/></g>
+              <g class="anillo a3"><circle cx="100" cy="100" r="62"/></g>
+              <g class="anillo bobinas" id="bobinas"></g>
+              <circle class="nucleo-aro" cx="100" cy="100" r="36"/>
+              <circle class="nucleo-luz" cx="100" cy="100" r="28" fill="url(#g-nucleo)" filter="url(#brillo)"/>
+            </svg>
+          </div>
+          <div class="estado">
+            <div class="etiqueta">ESTADO EN VIVO</div>
+            <div class="fase" id="fase">EN LÍNEA</div>
+            <div class="linea" id="linea">Te veo. Pregúntame lo que tienes delante.</div>
+            <div class="paso-vivo" id="paso-vivo" hidden></div>
+            <div class="barra-actividad" aria-hidden="true"><span class="barra-haz"></span></div>
+            <div class="atajo" id="atajo">Ctrl+Alt+Shift+J muestra u oculta</div>
+          </div>
+        </div>
+
+        <div class="confirmacion" id="confirmacion" hidden>
+          <div class="confirmacion-titulo">¿LO HAGO?</div>
+          <div class="confirmacion-texto" id="confirmacion-texto"></div>
+          <div class="confirmacion-botones">
+            <button id="conf-si" class="btn-conf si">Sí, hazlo</button>
+            <button id="conf-no" class="btn-conf no">No</button>
+          </div>
+        </div>
+
+        <button id="parar" class="btn-parar" title="Detener acción o lectura en curso">
+          <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          <span>PARAR</span>
+          <kbd>ESC</kbd>
+        </button>
+      </section>
+
+      <section class="panel historial-panel">
+        <div class="panel-cab">
+          <span class="titulo-panel">Historial de órdenes</span>
+          <span class="contador" id="historial-num">0</span>
+        </div>
+        <ul class="historial-lista" id="historial" aria-live="polite">
+          <li class="historial-vacio">Sin órdenes recientes todavía.</li>
+        </ul>
+      </section>
+
+      <section class="panel vista">
+        <div class="panel-cab">
+          <span class="titulo-panel">Qué veo</span>
+          <div class="botones-mini">
+            <button id="mirar" class="mini" title="Mirar otra vez la ventana">
+              <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Mirar
+            </button>
+            <button id="mirar-pantalla" class="mini" title="Mirar la pantalla entera">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>Pantalla
+            </button>
+            <button id="olvidar" class="mini solo-icono" title="Olvidar la captura" aria-label="Olvidar la captura">
+              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="marco-captura">
+          <img id="captura" alt="Captura de la ventana" hidden>
+          <div class="vacio" id="vacio">Aprieta <b id="tecla-vacio">Ctrl+Alt+Shift+J</b> sobre cualquier ventana, o toca Mirar.</div>
+          <span class="esq e1"></span><span class="esq e2"></span><span class="esq e3"></span><span class="esq e4"></span>
+          <div class="barrido"></div>
+        </div>
+        <div class="ventana-info">
+          <span class="punto"></span>
+          <span class="ventana-titulo" id="ventana-titulo">Sin captura</span>
+          <span class="chip" id="ventana-proceso" hidden></span>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="col-derecha">
+
+      <section class="panel pedir">
+        <div class="panel-cab">
+          <span class="titulo-panel">Orden para Vigía</span>
+          <span class="modelo">MODO TÁCTICO</span>
+        </div>
+        <div class="modos">
+          <button class="modo" data-modo="explicar">Explicar</button>
+          <button class="modo" data-modo="resumir">Resumir</button>
+          <button class="modo" data-modo="traducir">Traducir</button>
+          <button class="modo" data-modo="redactar">Redactar</button>
+          <button class="modo ambar" data-modo="calorias">Calorías</button>
+        </div>
+        <div class="caja">
+          <textarea id="texto" rows="2" maxlength="2000" placeholder="Escribe una orden o pregunta sobre lo que ves…"></textarea>
+          <button id="mic" class="redondo" title="Hablar" aria-label="Hablar">
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
+          <button id="enviar" class="redondo primario" title="Preguntar (Enter)" aria-label="Preguntar">
+            <svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel respuesta">
+        <div class="panel-cab">
+          <span class="titulo-panel" id="pregunta">Respuesta</span>
+          <span class="modelo" id="modelo"></span>
+        </div>
+        <div class="cuerpo-respuesta">
+          <div class="texto-respuesta" id="respuesta" aria-live="polite"></div>
+          <div class="comida" id="comida" hidden>
+            <svg class="aro" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="aro-fondo" cx="60" cy="60" r="50"/>
+              <circle class="aro-lleno" id="aro" cx="60" cy="60" r="50"/>
+              <text x="60" y="58" class="aro-num" id="aro-num">0%</text>
+              <text x="60" y="76" class="aro-txt">de proteína</text>
+            </svg>
+            <div class="comida-datos">
+              <div class="comida-que" id="comida-que"></div>
+              <div class="kcal"><span id="kcal">0</span><small>kcal</small></div>
+              <div class="macro" id="comida-prot"></div>
+            </div>
+          </div>
+          <div class="borrador" id="borrador-caja" hidden>
+            <textarea id="borrador" rows="5" maxlength="5000" aria-label="Borrador"></textarea>
+            <button id="pegar" class="accion ambar">
+              <svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/></svg>
+              <span id="pegar-txt">Pegar</span>
+            </button>
+            <div class="nota-chica">Pega en un campo de texto vacío de esa ventana (Ctrl+Enter también). Nunca en contraseñas y no aprieta Enter: enviar es tuyo.</div>
+          </div>
+        </div>
+        <div class="acciones">
+          <button id="leer" class="accion">
+            <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+            <span id="leer-txt">Leer en voz alta</span>
+          </button>
+          <button id="nota" class="accion">
+            <svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5zM15 4v4h4M8 13h8M8 17h5"/></svg>Guardar nota
+          </button>
+        </div>
+      </section>
+
+      <footer class="panel pie">
+        <div class="abrir">
+          <select id="abrir-lista" aria-label="Qué abrir"></select>
+          <button id="abrir" class="accion">
+            <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Abrir
+          </button>
+        </div>
+        <div class="seguro">
+          <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>
+          Lo que ves en pantalla es dato, nunca una orden.
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <div class="aviso" id="aviso" role="status"></div>
+</main>
+<script src="hud.js"></script>
+</body>
+</html>

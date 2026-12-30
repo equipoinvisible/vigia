@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04070D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Vigía · Control Móvil</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="movil.css">
+</head>
+<body data-fase="listo">
+<div class="fondo" aria-hidden="true"></div>
+<main class="app">
+
+  <header class="cabeza">
+    <div class="marca">
+      <span class="pulso-vivo" aria-hidden="true"></span>
+      <span class="logo">J.A.R.V.I.S</span>
+      <span class="sub">MÓVIL</span>
+    </div>
+    <div class="controles-sup">
+      <span class="chip-estado" id="chip-estado">CONECTANDO</span>
+      <button id="voz-toggle" class="btn-icono activo" title="Lectura en voz alta" aria-label="Lectura en voz alta" aria-pressed="true">
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="rejilla">
+    <div class="col-principal">
+
+      <section class="panel estado-panel">
+        <div class="nucleo">
+          <div class="orbe" aria-hidden="true">
+            <span class="onda o1"></span>
+            <span class="onda o2"></span>
+            <svg viewBox="0 0 140 140">
+              <circle class="anillo-ext" cx="70" cy="70" r="62"/>
+              <circle class="anillo-med" cx="70" cy="70" r="48"/>
+              <circle class="anillo-int" cx="70" cy="70" r="34"/>
+              <circle class="centro-luz" cx="70" cy="70" r="18"/>
+            </svg>
+          </div>
+          <div class="estado-texto">
+            <div class="etiqueta">ESTADO EN LA PC</div>
+            <div class="fase" id="fase">EN LÍNEA</div>
+            <div class="paso" id="paso">Esperando tu orden…</div>
+            <div class="barra" aria-hidden="true"><span class="barra-haz"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel confirmar-panel" id="confirmar-panel" hidden>
+        <div class="confirmar-cab">
+          <span class="confirmar-badge">CONFIRMACIÓN</span>
+          <span class="confirmar-preg">¿Lo hago?</span>
+        </div>
+        <div class="confirmar-texto" id="confirmar-texto"></div>
+        <div class="confirmar-acciones">
+          <button id="btn-si" class="btn-conf si">Sí</button>
+          <button id="btn-no" class="btn-conf no">No</button>
+        </div>
+      </section>
+
+      <section class="panel orden-panel">
+        <div class="mic-bloque">
+          <button id="btn-mic" class="btn-mic" type="button" aria-label="Dictar orden">
+            <span class="mic-aro" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
+          <div class="mic-ayuda" id="mic-ayuda">Toca el micrófono del teclado de iOS para dictar.</div>
+        </div>
+
+        <label class="sr-only" for="orden">Orden para la PC</label>
+        <textarea id="orden" class="campo-orden" rows="3" maxlength="2000" placeholder="Di o escribe qué quieres que haga Vigía en la PC…" enterkeyhint="send"></textarea>
+
+        <div class="acciones-principales">
+          <button id="btn-mandar" class="btn-mandar" type="button">
+            <svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>
+            <span>Mandar a la PC</span>
+          </button>
+          <button id="btn-parar" class="btn-parar" type="button">
+            <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            <span>Parar</span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="col-secundaria">
+      <section class="panel respuesta-panel">
+        <div class="panel-cab">
+          <span class="titulo-panel">Última respuesta</span>
+          <button id="btn-repetir" class="mini" type="button" disabled>
+            <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7"/></svg>
+            Escuchar
+          </button>
+        </div>
+        <div class="respuesta-texto" id="respuesta" aria-live="polite"></div>
+      </section>
+
+      <section class="panel sin-token" id="sin-token" hidden>
+        <div class="titulo-panel">Falta el código de sesión</div>
+        <p class="sin-token-txt">Escanea de nuevo el QR en la pantalla de tu PC para conectar este iPhone.</p>
+      </section>
+    </div>
+  </div>
+
+  <div class="aviso" id="aviso" role="status"></div>
+</main>
+<script src="movil.js"></script>
+</body>
+</html>
