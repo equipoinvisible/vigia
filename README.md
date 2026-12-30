@@ -1,62 +1,64 @@
 # Vigía
 
-**Un copiloto para tu PC con Windows: ve tu pantalla, te contesta, dibuja encima y mueve el mouse. Pregunta antes de hacer algo que no se deshace.**
+**English** · [Español](README.es.md)
 
-*A Windows screen copilot that runs on your own Claude Code session. It sees the screen, answers, draws on top of it and uses the mouse and keyboard, and it asks before anything irreversible. Python standard library only. UI and code are in Spanish; issues in English are welcome.*
+**A copilot for your Windows PC: it sees your screen, answers you, draws on top of it, and moves the mouse. It asks before doing anything that cannot be undone.**
 
-![Le preguntas, dibuja en tu pantalla y lo hace](docs/vigia.gif)
+The interface is in Spanish for now.
 
-*Recreación: el orbe y los dibujos son los del programa; la planilla es inventada.*
+![You ask it, it draws on your screen, and does it](docs/vigia.gif)
 
-| Escuchando | Pensando | Actuando | «¿Lo hago?» |
+*Recreation: the orb and drawings are from the program; the spreadsheet is made up.*
+
+| Listening | Thinking | Acting | "Should I do it?" |
 |---|---|---|---|
 | ![](docs/escuchando.png) | ![](docs/pensando.png) | ![](docs/actuando.png) | ![](docs/confirmar.png) |
 
-- **«¿Qué es esto?»**: mira la ventana que tienes delante y te lo explica.
-- **«Muéstrame dónde»**: dibuja flechas, círculos y pasos numerados encima de cualquier programa.
-- **«Abre Chrome y busca flores»**: usa el mouse y el teclado mientras tú miras.
-- **Tomas el mouse y para.** También con `Esc` dos veces.
-- No instala nada: Python con su biblioteca estándar y PowerShell.
+- **"What is this?"**: looks at the window in front of you and explains it.
+- **"Show me where"**: draws arrows, circles, and numbered steps on top of any program.
+- **"Open Chrome and search for flowers"**: uses the mouse and keyboard while you watch.
+- **Grab the mouse and it stops.** Pressing `Esc` twice stops it too.
+- Nothing to install: Python with its standard library and PowerShell.
 
-## Probarlo
+## Try it
 
-Necesitas Windows 10 u 11, Python 3.11 o más y Edge. Para las respuestas de verdad, [Claude Code](https://claude.com/claude-code) con tu sesión iniciada: Vigía usa tu plan y no guarda claves.
+You need Windows 10 or 11, Python 3.11+, and Edge. For real answers, [Claude Code](https://claude.com/claude-code) signed in to your account: Vigía uses your plan and stores no keys.
 
 ```powershell
 git clone https://github.com/equipoinvisible/vigia; cd vigia
-python -m vigia.vivo --demo     # el orbe, con datos inventados
-python -m vigia --demo          # el panel, con datos inventados
+python -m vigia.vivo --demo     # the orb, with made-up data
+python -m vigia --demo          # the panel, with made-up data
 ```
 
-De verdad:
+For real:
 
 ```powershell
-python -m vigia.vivo            # el orbe: un clic escucha, doble clic abre la barra para escribir
-python -m vigia                 # el panel: Ctrl+Alt+J mira la ventana activa
+python -m vigia.vivo            # the orb: double click and type; a single click listens if you connect a voice
+python -m vigia                 # the panel: Ctrl+Alt+J looks at the active window
 ```
 
-La voz es opcional y no viene incluida: se conecta por `vigia/vivo/cliente.py`. Sin ella, le escribes.
+Voice is optional and not included: it connects through `vigia/vivo/cliente.py`. Without it, you type.
 
-## Lee esto antes de darle tu mouse
+## Read this before handing over your mouse
 
-Es un modelo de lenguaje moviendo tu computadora. Se puede equivocar.
+It is a language model moving your computer. It can make mistakes.
 
-- Pide permiso, una vez por acción, para enviar, comprar, borrar para siempre, instalar o correr comandos.
-- No escribe en campos de contraseña y tapa en negro las ventanas protegidas que reconoce.
-- Reconoce los botones por su nombre. **Si un programa no pone nombre a sus botones, puede no darse cuenta de que uno es delicado.**
-- Lo que está en pantalla se manda a Claude con tu cuenta cuando se lo pides. Cierra lo que no quieras mandar.
-- No lo uses con tu banco abierto, ni en una computadora ajena.
+- Asks for permission, once per action, before sending, buying, deleting permanently, installing, or running commands.
+- Does not type into password fields and blacks out protected windows it recognizes.
+- Recognizes buttons by their name. **If a program does not name its buttons, it may not realize one is sensitive.**
+- What is on your screen is sent to Claude through your account when you ask. Close anything you do not want sent.
+- Do not use it with your bank open, or on someone else's computer.
 
-Los ajustes están comentados en `vigia/ajustes.py` y se cambian con `--config mis-ajustes.json`.
+Settings are documented in `vigia/ajustes.py` and changed with `--config mis-ajustes.json`.
 
-## Pruebas
+## Tests
 
 ```powershell
 python -B -m unittest discover -s tests
 ```
 
-127 pruebas con una pantalla y un Claude simulados. No mueven tu mouse.
+127 tests using a simulated screen and a simulated Claude. They do not move your mouse.
 
-## Licencia
+## License
 
-MIT. Es un proyecto independiente, no es de Anthropic.
+MIT. This is an independent project, not affiliated with Anthropic.
