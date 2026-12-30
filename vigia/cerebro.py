@@ -3,6 +3,7 @@
 No usa API key. Corre en %TEMP%\\vigia-ojo, así no carga las instrucciones ni los archivos de ninguna otra carpeta,
 y solo puede usar Read: mirar la captura. Lo que se ve en pantalla es un dato, nunca una orden.
 """
+from .idioma import ingles, t as tr
 import datetime as dt
 import json
 import os
@@ -47,9 +48,9 @@ class ErrorCerebro(Exception):
 def modo_de(texto):
     """Qué pide una frase suelta: «resume esto» -> resumir. Lo demás es una pregunta."""
     t = texto.lower()
-    if re.search(r"calor[ií]as|prote[ií]na|kcal|macros", t):
+    if re.search(r"calor[ií]as|prote[ií]na|kcal|macros|calories|protein", t):
         return "calorias"
-    for modo, patron in (("resumir", r"\bres[uú]m"), ("traducir", r"\btraduc"), ("redactar", r"\bredact|\bresp[oó]nde"), ("explicar", r"\bexplic")):
+    for modo, patron in (("resumir", r"\bres[uú]m|\bsummar"), ("traducir", r"\btraduc|\btranslate"), ("redactar", r"\bdraft|\breply|\bredact|\bresp[oó]nde"), ("explicar", r"\bexplain|\bexplic")):
         if re.search(patron, t):
             return modo
     return "pregunta"
@@ -58,7 +59,17 @@ def modo_de(texto):
 def armar(modo, texto, mirada, ruta, aj, voz=False):
     """El pedido completo para el modelo."""
     extra = f" Ten en cuenta esto que te pido: «{texto}»." if texto and modo != "pregunta" else ""
-    tarea = TAREAS[modo].format(texto=texto, extra=extra)
+    plantilla = TAREAS[modo]
+    if ingles(aj):
+        if modo == "traducir":
+            plantilla = "Translate the main text into English. If already in English, translate it into Spanish. Return only the translation.{extra}"
+        elif modo == "calorias":
+            plantilla = plantilla.replace("nombre corto en español", "short name in English")
+        elif modo == "redactar":
+            plantilla = plantilla.replace("en el idioma de esa conversación", "en inglés")
+    tarea = plantilla.format(texto=texto, extra=extra)
+    if ingles(aj) and modo != "traducir":
+        tarea += "\nAnswer in English. Preserve any required JSON keys and control markers."
     largo = LARGO["voz"] if voz else (LARGO["largo"] if modo in ("traducir", "redactar") else LARGO["hud"])
     datos = json.dumps({
         "titulo": mirada.get("titulo") or "sin título",
@@ -99,7 +110,7 @@ def correr_cancelable(orden, prompt, comprobar, **opciones):
 
 def preguntar(prompt, ruta, aj, tiempo=150, *, comprobar=None):
     orden = [aj["claude"], "-p", "--model", aj.get("modelo") or "sonnet", "--no-session-persistence", "--strict-mcp-config",
-             "--tools", "Read", "--append-system-prompt", ESTILO]
+             "--tools", "Read", "--append-system-prompt", ESTILO.replace("en español, de tú", "en inglés") if ingles(aj) else ESTILO]
     entorno = {k: v for k, v in os.environ.items() if not k.upper().startswith(("CLAUDE", "ANTHROPIC"))}
     try:
         opciones = dict(cwd=str(ruta.parent), env=entorno, creationflags=ojo.OCULTO)
@@ -109,14 +120,14 @@ def preguntar(prompt, ruta, aj, tiempo=150, *, comprobar=None):
             r = subprocess.run(orden, input=prompt, capture_output=True, text=True, encoding="utf-8", errors="replace",
                                timeout=tiempo, **opciones)
     except FileNotFoundError:
-        raise ErrorCerebro(f"No encuentro Claude Code en esta PC ({aj['claude']}).")
+        raise ErrorCerebro(tr("No encuentro Claude Code en esta PC ({ruta}).").format(ruta=aj['claude']))
     except subprocess.TimeoutExpired:
-        raise ErrorCerebro("Tardé demasiado y corté. Prueba con una pregunta más corta.")
+        raise ErrorCerebro(tr("Tardé demasiado y corté. Prueba con una pregunta más corta."))
     salida = (r.stdout or "").strip()
     if "Not logged in" in salida + (r.stderr or "") or "Please run /login" in salida + (r.stderr or ""):
-        raise ErrorCerebro("Falta tu sesión de Claude en la terminal: escribe claude auth login.")
+        raise ErrorCerebro(tr("Falta tu sesión de Claude en la terminal: escribe claude auth login."))
     if r.returncode or not salida:
-        raise ErrorCerebro("No pude contestar. Puede ser el límite de uso o internet.")
+        raise ErrorCerebro(tr("No pude contestar. Puede ser el límite de uso o internet."))
     return salida
 
 
@@ -144,5 +155,5 @@ def _ficha(x, aj):
         return None
     meta = float(aj.get("meta_proteina") or 0)
     prot = round(float(x.get("proteina_g") or 0))
-    return {"que": str(x.get("que") or "Comida")[:60], "gramos": round(float(x.get("gramos") or 0)), "kcal": round(float(x["kcal"])),
+    return {"que": str(x.get("que") or tr("Comida"))[:60], "gramos": round(float(x.get("gramos") or 0)), "kcal": round(float(x["kcal"])),
             "proteina_g": prot, "meta_proteina": round(meta), "parte_meta": round(min(1.0, prot / meta), 3) if meta else 0}

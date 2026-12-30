@@ -11,6 +11,10 @@ API segura desde cualquier hilo:
 """
 from __future__ import annotations
 
+if __package__:
+    from .idioma import t as tr
+else:
+    from idioma import t as tr
 import argparse
 import ctypes
 import gc
@@ -467,7 +471,7 @@ class Puntero:
             (vx, vy, vw, vh), (wx, wy, ww, wh) = _geometria_pantalla(api)
 
             root = tk.Tk()
-            root.title("Vigía Puntero")
+            root.title(tr("Vigía Puntero"))
             root.overrideredirect(True)
             root.configure(bg=TRANSPARENTE)
             root.attributes("-topmost", True)
@@ -537,7 +541,7 @@ class Puntero:
                 return
             cx = estado_ui["wx"] + estado_ui["ww"] // 2
             by = estado_ui["wy"] + estado_ui["wh"] - 44
-            alerta = any(k in txt.lower() for k in ("sí", "si?", "confirm", "esperando", "aviso", "error"))
+            alerta = any(k in txt.lower() for k in ("sí", "si?", "confirm", "esperando", "aviso", "error", "approval", "waiting", "notice"))
             acento = AMBAR if alerta else CIAN
 
             etiqueta = txt if len(txt) <= 56 else txt[:55] + "…"
@@ -589,7 +593,7 @@ class Puntero:
             canvas.create_text(
                 (sep_x + 10 + x1 - 10) // 2,
                 by,
-                text="Esc para parar",
+                text=tr("Esc para parar"),
                 fill=AMBAR,
                 anchor="center",
                 font=("Bahnschrift", 10, "bold"),
@@ -633,7 +637,7 @@ class Puntero:
             canvas.create_text(
                 (x0 + x1) // 2,
                 y0 + 18,
-                text="J.A.R.V.I.S · CONTROL MÓVIL",
+                text=tr("J.A.R.V.I.S · CONTROL MÓVIL"),
                 fill=CIAN,
                 font=("Bahnschrift", 10, "bold"),
                 tags="qr",
@@ -641,7 +645,7 @@ class Puntero:
             canvas.create_text(
                 (x0 + x1) // 2,
                 y0 + 36,
-                text="Escanea con la cámara del iPhone",
+                text=tr("Escanea con la cámara del iPhone"),
                 fill=TENUE,
                 font=("Segoe UI", 9),
                 tags="qr",
@@ -854,15 +858,15 @@ def _demo() -> int:
     _, (wx, wy, ww, wh) = _geometria_pantalla(api)
 
     puntos = [
-        (wx + int(ww * 0.24), wy + int(wh * 0.28), "Paso 1 de 4 · Ubicando ventana activa…"),
-        (wx + int(ww * 0.72), wy + int(wh * 0.26), "Paso 2 de 4 · Revisando menú superior…"),
-        (wx + int(ww * 0.64), wy + int(wh * 0.64), "Paso 3 de 4 · Simulando foco en botón…"),
-        (wx + int(ww * 0.34), wy + int(wh * 0.56), "Paso 4 de 4 · Esperando tu sí"),
+        (wx + int(ww * 0.24), wy + int(wh * 0.28), tr("Paso 1 de 4 · Ubicando ventana activa…")),
+        (wx + int(ww * 0.72), wy + int(wh * 0.26), tr("Paso 2 de 4 · Revisando menú superior…")),
+        (wx + int(ww * 0.64), wy + int(wh * 0.64), tr("Paso 3 de 4 · Simulando foco en botón…")),
+        (wx + int(ww * 0.34), wy + int(wh * 0.56), tr("Paso 4 de 4 · Esperando tu sí")),
     ]
 
     with Puntero() as p:
         if p._error:
-            print(f"No se pudo abrir la superposición: {p._error}", file=sys.stderr)
+            print(tr("No se pudo abrir la superposición: {error}").format(error=p._error), file=sys.stderr)
             return 1
         p.mostrar_qr("http://192.168.1.42:8765/#token=demo-ficticio-vigia")
         for px, py, txt in puntos:
@@ -877,8 +881,8 @@ def _demo() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Cursor HUD transparente de Vigía.")
-    parser.add_argument("--demo", action="store_true", help="Mueve el anillo por 4 puntos sin hacer clics y se cierra solo.")
+    parser = argparse.ArgumentParser(description=tr("Cursor HUD transparente de Vigía."))
+    parser.add_argument("--demo", action="store_true", help=tr("Mueve el anillo por 4 puntos sin hacer clics y se cierra solo."))
     args = parser.parse_args(argv)
     if args.demo:
         return _demo()

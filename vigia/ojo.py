@@ -4,6 +4,7 @@ Solo usa lo que traen Windows y Python: ctypes para la captura y UI Automation (
 Las capturas se escriben en %TEMP%\\vigia-ojo solo mientras el modelo las mira, y se borran al contestar.
 Usa sus propias copias de user32 y gdi32: así no cambia nada en el programa que lo importe (por ejemplo, Vigía).
 """
+from .idioma import t as tr
 import ctypes
 import os
 import secrets
@@ -191,7 +192,7 @@ def _bits(dc, bm, ancho, alto):
     bi = BITMAPINFOHEADER(ctypes.sizeof(BITMAPINFOHEADER), ancho, -alto, 1, 32, 0, 0, 0, 0, 0, 0)
     buf = ctypes.create_string_buffer(ancho * alto * 4)
     if GetDIBits(dc, bm, 0, alto, buf, ctypes.byref(bi), 0) != alto:
-        raise ErrorOjo("Windows no me dejó leer la captura.")
+        raise ErrorOjo(tr("Windows no me dejó leer la captura."))
     return buf.raw
 
 
@@ -268,14 +269,14 @@ def _ocultar_hud():
         return True
 
     if not EnumWindows(WNDENUMPROC(una), 0):
-        raise ErrorOjo("No pude comprobar el HUD.")
+        raise ErrorOjo(tr("No pude comprobar el HUD."))
     if ventanas:
         mostrar = _f(u32, "ShowWindow", w.BOOL, w.HWND, c_int)
         for h in ventanas:
             mostrar(h, 6)
         time.sleep(.25)
         if any(IsWindowVisible(h) and not IsIconic(h) for h in ventanas):
-            raise ErrorOjo("Cierra el HUD antes de continuar.")
+            raise ErrorOjo(tr("Cierra el HUD antes de continuar."))
 
 
 def capturar(h=None, pantalla=False, maximo=1600, *, virtual=False):
@@ -285,7 +286,7 @@ def capturar(h=None, pantalla=False, maximo=1600, *, virtual=False):
             _ocultar_hud()
         ventana = bool(h) and not (pantalla or virtual) and IsWindow(h) and not IsIconic(h)
         if not ventana and not (pantalla or virtual):
-            raise ErrorOjo("Activa una ventana o pide Pantalla explícitamente.")
+            raise ErrorOjo(tr("Activa una ventana o pide Pantalla explícitamente."))
         if virtual:
             x, y, ancho, alto = escritorio_virtual()
             r = w.RECT(x, y, x + ancho, y + alto)
@@ -293,13 +294,13 @@ def capturar(h=None, pantalla=False, maximo=1600, *, virtual=False):
             r = marco(h) if ventana else _rect_monitor(h)
         ancho, alto = r.right - r.left, r.bottom - r.top
         if ancho < 8 or alto < 8:
-            raise ErrorOjo("Esa ventana es demasiado chica para mirarla.")
+            raise ErrorOjo(tr("Esa ventana es demasiado chica para mirarla."))
         escala = min(1.0, maximo / ancho, maximo / alto)
         fa, fh = max(1, round(ancho * escala)), max(1, round(alto * escala))
         bgra = _copiar(h, r, ventana, fa, fh)
         fuente = "ventana" if ventana else "pantalla"
         if bgra is None or _negra(bgra):
-            raise ErrorOjo("No pude capturar esa vista. Revisa lo visible antes de pedir Pantalla.")
+            raise ErrorOjo(tr("No pude capturar esa vista. Revisa lo visible antes de pedir Pantalla."))
     datos = {"png": png(fa, fh, bgra), "ancho": fa, "alto": fh, "fuente": fuente}
     if virtual:
         datos["virtual"] = (x, y, ancho, alto)
@@ -337,7 +338,7 @@ def _uia(*args, tiempo=15, entrada=None):
     r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(AQUI / "uia.ps1"), *args],
                        input=entrada, capture_output=True, timeout=tiempo, creationflags=OCULTO)
     if r.returncode:
-        raise ErrorOjo(r.stderr.decode("utf-8", "replace").strip()[:200] or "UI Automation falló.")
+        raise ErrorOjo(r.stderr.decode("utf-8", "replace").strip()[:200] or tr("UI Automation falló."))
     return r.stdout.decode("utf-8", "replace").strip()
 
 

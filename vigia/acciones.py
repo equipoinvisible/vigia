@@ -4,6 +4,7 @@ pegar un borrador en el campo activo, abrir algo de la lista, guardar una nota, 
 No hay ninguna acción que mande, publique, compre o borre. Pegar nunca escribe en un campo de contraseña
 y no aprieta Enter: enviar siempre es de la persona.
 """
+from .idioma import ingles, sapi, t as tr
 import ctypes
 import datetime as dt
 import os
@@ -51,20 +52,20 @@ def pegar(texto, mirada):
     """Pega el borrador en el campo activo de la ventana que se miró. No aprieta Enter."""
     texto = (texto or "").strip()
     if not texto:
-        return "No hay nada que pegar."
+        return tr("No hay nada que pegar.")
     if len(texto) > 5000:
-        return "Es demasiado largo para pegarlo de una vez."
+        return tr("Es demasiado largo para pegarlo de una vez.")
     h = mirada and mirada.get("hwnd")
     if not h or not ojo.IsWindow(h):
-        return "Esa ventana ya no está abierta."
+        return tr("Esa ventana ya no está abierta.")
     if ojo.titulo(h)[:200] != mirada.get("titulo"):
-        return "La ventana cambió desde que la miré. Toca Mirar y vuelve a pedir el borrador."
+        return tr("La ventana cambió desde que la miré. Toca Mirar y vuelve a pedir el borrador.")
     if ojo.pid(h) != mirada.get("pid") or not traer(h) or ojo.GetForegroundWindow() != h:
-        return "No pude comprobar la ventana de destino. No pegué nada."
+        return tr("No pude comprobar la ventana de destino. No pegué nada.")
     if not ojo.escribir(h, mirada["pid"], texto):
-        return "No pegué nada. Elige un campo vacío y editable que Windows pueda verificar. Se excluyen las contraseñas."
+        return tr("No pegué nada. Elige un campo vacío y editable que Windows pueda verificar. Se excluyen las contraseñas.")
     registro("pegar: hecho")
-    return "Pegado. Revisa el borrador antes de enviarlo."
+    return tr("Pegado. Revisa el borrador antes de enviarlo.")
 
 
 # ---------- Abrir ----------
@@ -82,33 +83,33 @@ def abrir(nombre, aj):
         d = m.lista()
         fila = next((f for f in d.get("paginas", []) + d.get("programas", []) if f["nombre"] == nombre), None)
         if not fila:
-            return f"«{nombre}» no está en tu lista."
+            return tr("«{nombre}» no está en tu lista.").format(nombre=nombre)
         m.abrir_fila(fila)
-        return f"Abierto: {nombre}."
+        return tr("Abierto: {nombre}.").format(nombre=nombre)
     fila = next((x for x in aj.get("abrir") or [] if x.get("nombre") == nombre), None)
     if not fila or not str(fila.get("url", "")).startswith("https://"):
-        return f"«{nombre}» no está en tu lista."
+        return tr("«{nombre}» no está en tu lista.").format(nombre=nombre)
     os.startfile(fila["url"])
-    return f"Abierto: {nombre}."
+    return tr("Abierto: {nombre}.").format(nombre=nombre)
 
 
 # ---------- Nota ----------
 def nota(aj, mirada, pregunta, texto):
     ruta = aj.get("notas")
     if not ruta:
-        return "Falta elegir dónde guardar las notas: pon \"notas\" en la configuración."
+        return tr("Falta elegir dónde guardar las notas: pon \"notas\" en la configuración.")
     texto = (texto or "").strip()
     if not texto:
-        return "No hay nada que guardar todavía."
+        return tr("No hay nada que guardar todavía.")
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)
     nuevo = not ruta.exists()
-    ventana = (mirada or {}).get("titulo") or "sin ventana"
+    ventana = (mirada or {}).get("titulo") or tr("sin ventana")
     with ruta.open("a", encoding="utf-8") as f:
         if nuevo:
-            f.write("# Notas de Vigía\n\nLo que guardaste con el botón Guardar nota del HUD.\n")
-        f.write(f"\n## {dt.datetime.now():%d/%m/%Y %H:%M} · {ventana[:90]}\n\n**{pregunta or 'Nota'}**\n\n{texto}\n")
-    return f"Guardado en {ruta.name}."
+            f.write(tr("# Notas de Vigía\n\nLo que guardaste con el botón Guardar nota del HUD.\n"))
+        f.write(f"\n## {dt.datetime.now():%d/%m/%Y %H:%M} · {ventana[:90]}\n\n**{pregunta or tr('Nota')}**\n\n{texto}\n")
+    return tr("Guardado en {archivo}.").format(archivo=ruta.name)
 
 
 # ---------- Voz ----------
@@ -117,12 +118,12 @@ def hablar(texto, aj, parar):
     texto = re.sub(r"\s+", " ", texto or "").strip()[:1500]
     if not texto:
         return
-    c = convoz.comun(aj)
+    c = None if ingles(aj) else convoz.comun(aj)
     if c and hasattr(c, "hablar"):
         c.hablar(texto, parar)
         return
     guion = ("[Console]::InputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-             "$s.Speak([Console]::In.ReadToEnd())")
+             + (sapi("$s") if ingles(aj) else "") + "$s.Speak([Console]::In.ReadToEnd())")
     p = subprocess.Popen(["powershell.exe", "-NoProfile", "-Command", guion], stdin=subprocess.PIPE, creationflags=ojo.OCULTO)
     p.stdin.write(texto.encode("utf-8"))
     p.stdin.close()
@@ -151,14 +152,14 @@ def oir(aj):
     """Graba una frase con la escucha configurada y devuelve el texto. El audio no se guarda."""
     orden = orden_oido(aj)
     if not orden:
-        raise OSError("El micrófono todavía no está configurado.")
+        raise OSError(tr("El micrófono todavía no está configurado."))
     r = subprocess.run(orden, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90, creationflags=ojo.OCULTO)
     lineas = [x.strip() for x in (r.stdout or "").splitlines() if x.strip()]
     ultima = lineas[-1] if lineas else ""
     if ultima.startswith("!"):
         raise OSError(ultima[1:].strip())
     if r.returncode:
-        raise OSError("La escucha falló.")
+        raise OSError(tr("La escucha falló."))
     return ultima
 
 

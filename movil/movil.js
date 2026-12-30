@@ -50,9 +50,13 @@ function avisar(texto) {
   tAviso = setTimeout(() => el.classList.remove("ver"), Math.min(7000, 2200 + texto.length * 40));
 }
 
-function elegirVozEs() {
+const ingles = document.documentElement.lang === "en";
+const idiomaVoz = ingles ? "en-US" : "es-ES";
+
+function elegirVoz() {
   if (!("speechSynthesis" in window)) return null;
   const voces = window.speechSynthesis.getVoices() || [];
+  if (ingles) return voces.find((v) => /^en[-_]US/i.test(v.lang)) || voces.find((v) => /^en/i.test(v.lang)) || null;
   return (
     voces.find((v) => /^es[-_](ES|MX|419|US)/i.test(v.lang)) ||
     voces.find((v) => /^es/i.test(v.lang)) ||
@@ -67,8 +71,8 @@ function hablar(texto, forzar = false) {
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(limpio);
-    u.lang = "es-ES";
-    const voz = elegirVozEs();
+    u.lang = idiomaVoz;
+    const voz = elegirVoz();
     if (voz) u.voice = voz;
     u.rate = 1.02;
     window.speechSynthesis.speak(u);
@@ -197,7 +201,7 @@ function tocarMicrofono() {
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const r = new SR();
-  r.lang = "es-ES";
+  r.lang = idiomaVoz;
   r.interimResults = true;
   r.continuous = false;
   reconocimiento = r;
@@ -306,7 +310,7 @@ $("#orden").addEventListener("keydown", (ev) => {
 });
 
 if ("speechSynthesis" in window) {
-  window.speechSynthesis.onvoiceschanged = () => { elegirVozEs(); };
+  window.speechSynthesis.onvoiceschanged = () => { elegirVoz(); };
 }
 
 $("#mic-ayuda").textContent = soportaMicrofonoWeb()

@@ -3,6 +3,8 @@
 Orden: --config RUTA, después la variable VISTA_CONFIG y, si no hay ninguna, los valores de abajo.
 Las rutas del archivo pueden ir relativas a la carpeta donde está el archivo.
 """
+from . import idioma
+import argparse
 import datetime as dt
 import json
 import os
@@ -10,6 +12,7 @@ import shutil
 from pathlib import Path
 
 DEFECTO = {
+    "idioma": idioma.IDIOMA_POR_DEFECTO,
     "tecla": "Ctrl+Alt+J",   # Muestra u oculta el HUD y mira la ventana que tienes delante.
     "claude": "",            # Ruta a claude.exe. Vacío: la busca en el PATH y en ~/.local/bin.
     "modelo": "sonnet",
@@ -62,3 +65,30 @@ def registro(que):
         r.write_text("\n".join([*viejas, f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}  {que}"]) + "\n", encoding="utf-8")
     except OSError:
         pass
+
+
+def idioma_cli():
+    """Leer antes de construir la ayuda, incluso con --help en primer lugar."""
+    previo = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    previo.add_argument("--lang", choices=idioma.OPCIONES)
+    previo.add_argument("--config")
+    x, _ = previo.parse_known_args()
+    valor = x.lang
+    if valor is None:
+        try:
+            valor = cargar(x.config)["idioma"]
+        except (ValueError, OSError, TypeError, AttributeError):
+            valor = idioma.IDIOMA_POR_DEFECTO
+    idioma.configurar(valor)
+    return valor
+
+
+def opcion_idioma(parser, valor):
+    parser.add_argument("--lang", choices=idioma.OPCIONES, default=valor,
+                        help=idioma.t("Idioma: español, inglés o el de Windows."))
+
+
+def aplicar_idioma(aj, lang):
+    if lang:
+        aj["idioma"] = lang
+    idioma.configurar(aj["idioma"])

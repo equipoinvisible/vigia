@@ -1,4 +1,5 @@
 """Última imagen del monitor bajo el puntero, en píxeles físicos y solo en RAM."""
+from ..idioma import t as tr
 import ctypes as c
 from ctypes import wintypes as w
 from dataclasses import dataclass, replace
@@ -30,7 +31,7 @@ class Foto:
     def zona(self,v):
         x,y,a,b = v
         if x+a>self.ancho or y+b>self.alto:
-            raise pc.Bloqueado("Punto fuera de la captura.")
+            raise pc.Bloqueado(tr("Punto fuera de la captura."))
         i,j = self.punto((x,y))
         d,f = self.punto((x+a,y+b),False)
         return i,j,d-i,f-j
@@ -53,7 +54,7 @@ class Foto:
     def punto(self, par, estricto=True):
         x,y = par
         if estricto and not (0 <= x < self.ancho and 0 <= y < self.alto):
-            raise pc.Bloqueado("Punto fuera de la captura.")
+            raise pc.Bloqueado(tr("Punto fuera de la captura."))
         izq,arriba,w,h = self.rect
         return izq+x*w//self.ancho, arriba+y*h//self.alto
 
@@ -61,7 +62,7 @@ class Foto:
 def monitor(punto, trabajo=False):
     m = ojo.MONITORINFO(c.sizeof(ojo.MONITORINFO))
     if not ojo.GetMonitorInfoW(pc._monitor(w.POINT(*punto), 2), c.byref(m)):
-        raise pc.Bloqueado("No encuentro el monitor.")
+        raise pc.Bloqueado(tr("No encuentro el monitor."))
     r = m.rcWork if trabajo else m.rcMonitor
     return r.left, r.top, r.right-r.left, r.bottom-r.top
 
@@ -96,7 +97,7 @@ def ventanas_visibles():
             ventanas.append((h,r.left,r.top,r.right,r.bottom))
         return True
     if not _usuario.EnumWindows(agregar,0):
-        raise pc.Bloqueado("No identifico la ventana.")
+        raise pc.Bloqueado(tr("No identifico la ventana."))
     return ventanas
 
 
@@ -135,7 +136,7 @@ def tapar(dc,rect,ancho,alto):
             for a,b,e,g in encima:  # Redondeo hacia adentro: ante la duda, se tapa de más.
                 _gdi.ExcludeClipRect(dc,-((x-a)*ancho//w0),-((y-b)*alto//h0),(e-x)*ancho//w0,(g-y)*alto//h0)
             if not guardado or not _gdi.PatBlt(dc,izq,arr,der-izq,ab-arr,0x00000042):  # BLACKNESS
-                raise pc.Bloqueado("No se pudo proteger la captura.")
+                raise pc.Bloqueado(tr("No se pudo proteger la captura."))
         finally:
             _gdi.RestoreDC(dc,-1)
 
@@ -148,7 +149,7 @@ def tomar(rect=None):
     # Copia directa a un DIB del tamaño de envío. Evita leer una segunda superficie 4K.
     pantalla = ojo.GetDC(None)
     if not pantalla:
-        raise pc.Bloqueado("No se pudo leer el monitor.")
+        raise pc.Bloqueado(tr("No se pudo leer el monitor."))
     dc = ojo.CreateCompatibleDC(pantalla)
     bi = ojo.BITMAPINFOHEADER(40,ancho,-alto,1,32)
     bits = P()
@@ -157,7 +158,7 @@ def tomar(rect=None):
     try:
         ojo.SetStretchBltMode(dc,3)  # COLORONCOLOR
         if not bm or not viejo or not ojo.StretchBlt(dc,0,0,ancho,alto,pantalla,x,y,w0,h0,0x00CC0020):
-            raise pc.Bloqueado("No se pudo capturar el monitor.")
+            raise pc.Bloqueado(tr("No se pudo capturar el monitor."))
         tapar(dc,rect,ancho,alto)
         ojo.g32.GdiFlush()
         paso = max(1,ancho//80)*4
@@ -175,9 +176,9 @@ def tomar(rect=None):
 def inventada(rect=(0,0,1280,720)):
     with Superficie(1280,720) as s:
         s.limpiar(0x081A32,255)
-        s.texto(80,85,"Proyecto Aurora",52)
-        s.texto(80,190,"Revisar el boceto y elegir un color",28)
-        s.texto(880,505,"Guardar",30)
+        s.texto(80,85,tr("Proyecto Aurora"),52)
+        s.texto(80,190,tr("Revisar el boceto y elegir un color"),28)
+        s.texto(880,505,tr("Guardar"),30)
         return Foto(jpeg(1280,720,s.bits),rect,1280,720,b"demo")
 
 
@@ -275,8 +276,8 @@ class Captura:
                 self.cv.wait(.025)
             fallo = self.fallo
         if parar.is_set():
-            raise pc.Bloqueado("Captura interrumpida.")
+            raise pc.Bloqueado(tr("Captura interrumpida."))
         if anterior:
             return anterior
         ajustes.registro(f"captura sin foto: {fallo or 'no llegó a tiempo'}")
-        raise pc.Bloqueado("Windows no me dejó leer la pantalla. Dímelo otra vez.")
+        raise pc.Bloqueado(tr("Windows no me dejó leer la pantalla. Dímelo otra vez."))

@@ -1,4 +1,5 @@
 """Superficies premultiplicadas BGRA para Windows y codificación GDI+ en memoria."""
+from ..idioma import t as tr
 import ctypes as c
 import uuid
 from ctypes import wintypes as w
@@ -24,7 +25,7 @@ def guid(s):
 
 def comprobar(estado):
     if estado:
-        raise OSError(f"GDI+ devolvió {estado}")
+        raise OSError(tr("GDI+ devolvió {estado}").format(estado=estado))
 
 
 token = P()
@@ -50,7 +51,7 @@ def codificar(bitmap, jpeg=False):
         comprobar(seek(flujo, 0, 2, ref(largo)))
         datos = lock(handle)
         if not datos:
-            raise OSError("No pude leer la imagen.")
+            raise OSError(tr("No pude leer la imagen."))
         try:
             return c.string_at(datos, largo.value)
         finally:
@@ -80,7 +81,7 @@ class Superficie:
         bi = ojo.BITMAPINFOHEADER(40, self.w, -self.h, 1, 32)
         self.bm = dib(self.dc, ref(bi), 0, ref(self.bits), None, 0)
         if not self.bm:
-            raise OSError("Sin superficie de dibujo.")
+            raise OSError(tr("Sin superficie de dibujo."))
         self.viejo = ojo.SelectObject(self.dc, self.bm)
         comprobar(gd.GdipCreateBitmapFromScan0(self.w, self.h, self.w*4, 0xE200B, self.bits, ref(self.im)))
         comprobar(gd.GdipGetImageGraphicsContext(self.im, ref(self.g)))

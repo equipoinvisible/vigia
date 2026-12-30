@@ -1,4 +1,6 @@
 """Servidor local del HUD. El servidor opcional de celular usa una dirección y un token independientes."""
+from . import idioma
+from .idioma import recurso, t as tr
 import ctypes
 import hmac
 import http.server
@@ -29,6 +31,8 @@ class Vista:
 
     def __init__(self, aj, es_demo=False):
         self.aj, self.es_demo = aj, es_demo
+        if "idioma" in aj:
+            idioma.configurar(aj["idioma"])
         self.cerrojo, self.pensando = threading.Lock(), threading.Lock()
         self.v = 1
         self.numero = 0
@@ -43,7 +47,7 @@ class Vista:
                   "notas": bool(aj.get("notas")), "opciones": acciones.opciones(aj), "demo": es_demo}
         if es_demo:
             self.png = demo.captura()
-            self.e.update(demo.ESTADO, captura=1, opciones=demo.OPCIONES)
+            self.e.update(demo.estado(), captura=1, opciones=demo.opciones())
 
     # ---------- Estado ----------
     def poner(self, **cambios):
@@ -70,7 +74,7 @@ class Vista:
     def mirar(self, pantalla=False, hwnd=None):
         with self.cambio:
             if self.pensando.locked():
-                raise Ocupado("Todavía estoy pensando la anterior.")
+                raise Ocupado(tr("Todavía estoy pensando la anterior."))
             return self._capturar(pantalla, hwnd)
 
     def _capturar(self, pantalla=False, hwnd=None):
@@ -87,7 +91,7 @@ class Vista:
 
     def preguntar(self, texto="", modo=None, voz=False):
         if not self.pensando.acquire(blocking=False):
-            raise Ocupado("Todavía estoy pensando la anterior.")
+            raise Ocupado(tr("Todavía estoy pensando la anterior."))
         try:
             texto = (texto or "").strip()[:2000]
             modo = modo if modo in cerebro.TAREAS else cerebro.modo_de(texto)
@@ -98,7 +102,7 @@ class Vista:
                     self.hud.mostrar(activar=False)
                 except OSError:
                     pass
-            self.poner(fase="pienso", aviso="", pregunta=texto if modo == "pregunta" else cerebro.ETIQUETAS[modo] + (f": {texto}" if texto else ""),
+            self.poner(fase="pienso", aviso="", pregunta=texto if modo == "pregunta" else tr(cerebro.ETIQUETAS[modo]) + (f": {texto}" if texto else ""),
                        modo=modo, respuesta="", borrador="", comida=None)
             r = mirada.contestar(m, texto, modo, self.aj, voz)
             self.poner(fase="listo", respuesta=r["texto"], borrador=r["borrador"], comida=r["comida"])
@@ -127,6 +131,13 @@ class Vista:
         if ruta != "/orden" or not isinstance(texto, str) or not 0 < len(texto.strip()) <= 2000:
             raise ValueError()
         texto.encode("utf-8")
+        if re.fullmatch(r"(?:vig[ií]a[, ]+)?(?:para|stop)[.!]?", texto.strip(), re.I):
+            return self.control_pc("/parar", {})
+        respuesta = re.fullmatch(r"(?:vig[ií]a[, ]+)?(yes|sí|si|no)[.!]?", texto.strip(), re.I)
+        if respuesta:
+            pendiente = self.estado_pc().get("confirmar")
+            return bool(pendiente and manos_pc.canal().responder(
+                respuesta[1].lower() in ("yes", "sí", "si"), pendiente))
         with self.inicio_pc:
             if self.estado_pc()["activo"] or self.pensando.locked():
                 return False
@@ -155,9 +166,11 @@ class Vista:
 
     def _orden_escrita(self, texto):
         t = texto.strip().lower()
-        if re.fullmatch(r"(?:vig[ií]a[, ]+)?para[.!]?", t):
+        if re.fullmatch(r"(?:vig[ií]a[, ]+)?(?:para|stop)[.!]?", t):
             return "/parar"
-        if re.match(r"^(?:vig[ií]a[, ]+)?(?:haz (?:doble )?click? |escribe .+ en |busca en .+ y |"
+        if re.fullmatch(r"(?:vig[ií]a[, ]+)?(?:yes|sí|si|no)[.!]?", t):
+            return "/orden"
+        if re.match(r"^(?:vig[ií]a[, ]+)?(?:click (?:on )?|open |type .+ in |haz (?:doble )?click? |escribe .+ en |busca en .+ y |"
                     r"abre .+ y |llena |cierra |minimiza )", t):
             manos = convoz.manos(self.aj)
             if manos and hasattr(manos, "entender"):
@@ -174,38 +187,38 @@ class Vista:
                         "/api/orden", "/api/confirmar", "/api/parar"}:
             return None
         if not isinstance(d.get("texto", ""), str) or not isinstance(d.get("nombre", ""), str):
-            raise ValueError("Texto o nombre inválido.")
+            raise ValueError(tr("Texto o nombre inválido."))
         modo = d.get("modo")
         if modo is not None and (not isinstance(modo, str) or modo not in cerebro.TAREAS):
-            raise ValueError("Modo no permitido.")
+            raise ValueError(tr("Modo no permitido."))
         if not isinstance(d.get("pantalla", False), bool):
-            raise ValueError("Opción de pantalla inválida.")
+            raise ValueError(tr("Opción de pantalla inválida."))
         if self.es_demo and ruta != "/api/ocultar":
-            self.aviso("Modo demostración: aquí no hago nada.")
+            self.aviso(tr("Modo demostración: aquí no hago nada."))
             return {"ok": True}
         pc = ruta[4:] if ruta in ("/api/orden", "/api/confirmar", "/api/parar") else None
         if ruta == "/api/preguntar" and not modo:
             pc = self._orden_escrita(d.get("texto", ""))
         if pc:
             if not self.control_pc(pc, d):
-                raise Ocupado("Hay otro pedido o ya no queda una confirmación pendiente.")
+                raise Ocupado(tr("Hay otro pedido o ya no queda una confirmación pendiente."))
             return {"ok": True}
         if ruta in ("/api/pegar", "/api/abrir") and self.estado_pc()["activo"]:
-            raise Ocupado("Hay una tarea en curso.")
+            raise Ocupado(tr("Hay una tarea en curso."))
         if ruta == "/api/mirar":
             self.mirar(pantalla=bool(d.get("pantalla")))
         elif ruta == "/api/preguntar":
             if self.pensando.locked():
-                raise Ocupado("Todavía estoy pensando la anterior.")
+                raise Ocupado(tr("Todavía estoy pensando la anterior."))
             acciones.en_hilo(self._preguntar_seguro, d.get("texto", ""), d.get("modo"))
         elif ruta == "/api/pegar":
             with self.cambio:
                 if self.pensando.locked() or not self.e["borrador"] or d.get("captura") != self.e["captura"]:
-                    raise Ocupado("Vuelve a revisar el borrador antes de pegar.")
+                    raise Ocupado(tr("Vuelve a revisar el borrador antes de pegar."))
                 self.aviso(acciones.pegar(d.get("texto", ""), self.mirada))
         elif ruta == "/api/abrir":
             if d.get("nombre") not in self.e["opciones"]:
-                raise ValueError("Destino fuera de la lista.")
+                raise ValueError(tr("Destino fuera de la lista."))
             self.aviso(acciones.abrir(d["nombre"], self.aj))
         elif ruta == "/api/nota":
             e = self.estado()
@@ -218,9 +231,9 @@ class Vista:
         elif ruta == "/api/olvidar":
             with self.cambio:
                 if self.pensando.locked():
-                    raise Ocupado("Todavía estoy pensando la anterior.")
+                    raise Ocupado(tr("Todavía estoy pensando la anterior."))
                 self.mirada = self.png = None
-                self.poner(ventana=None, captura=0, pregunta="", respuesta="", borrador="", comida=None, aviso="Olvidé la captura.")
+                self.poner(ventana=None, captura=0, pregunta="", respuesta="", borrador="", comida=None, aviso=tr("Olvidé la captura."))
         elif ruta == "/api/ocultar":
             if self.hud:
                 self.hud.ocultar()
@@ -239,7 +252,7 @@ class Vista:
             pass  # El aviso ya quedó en el HUD.
         except Exception as e:
             registro(f"preguntar: {type(e).__name__}")
-            self.aviso("Algo falló al preguntar. Prueba otra vez.", "error")
+            self.aviso(tr("Algo falló al preguntar. Prueba otra vez."), "error")
 
     def _hablar(self, texto):
         self.callado.clear()
@@ -266,7 +279,7 @@ class Vista:
                 self.mirar()
         except Exception as e:
             registro(f"tecla: {type(e).__name__}")
-            self.aviso("No pude mirar la ventana. Pulsa Mirar para reintentar.", "error")
+            self.aviso(tr("No pude mirar la ventana. Pulsa Mirar para reintentar."), "error")
         if self.hud:
             try:
                 self.hud.mostrar()
@@ -299,16 +312,16 @@ class Manejador(http.server.BaseHTTPRequestHandler):
     def _permitido(self, token=None):
         s = self.server
         if len(self.headers.get_all("Host", [])) != 1 or self.headers.get("Host") not in s.hosts:
-            self._json(403, {"error": "Host no permitido."})
+            self._json(403, {"error": tr("Host no permitido.")})
             return False
         origen = self.headers.get("Origin")
         if origen is not None and (len(self.headers.get_all("Origin")) > 1 or origen not in s.origenes):
-            self._json(403, {"error": "Origen no permitido."})
+            self._json(403, {"error": tr("Origen no permitido.")})
             return False
         if token is None:
             token = self.headers.get("X-Vista-Token", "")
         if not token.isascii() or not hmac.compare_digest(token, s.token):
-            self._json(401, {"error": "Falta el token."})
+            self._json(401, {"error": tr("Falta el token.")})
             return False
         return True
 
@@ -325,7 +338,7 @@ class Manejador(http.server.BaseHTTPRequestHandler):
                 boton = (b'<button popovertarget="vincular">QR</button><div popover id="vincular">'
                          b'<img src="qr.svg" width="270" height="270" alt="Vincular celular"></div>')
                 contenido = contenido.replace(b"</header>", boton + b"</header>", 1)
-            return self._mandar(200, contenido, tipo, extra)
+            return self._mandar(200, recurso(nombre, contenido), tipo, extra)
         if len(partes) == 3 and partes[2] == "qr.svg":
             if not self._permitido(partes[1]):
                 return
@@ -341,8 +354,8 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             return self._json(200, vista.estado())
         if ruta == "/api/captura":
             png = vista.png
-            return self._mandar(200, png, "image/png") if png else self._json(404, {"error": "Sin captura."})
-        self._json(404, {"error": "No existe."})
+            return self._mandar(200, png, "image/png") if png else self._json(404, {"error": tr("Sin captura.")})
+        self._json(404, {"error": tr("No existe.")})
 
     def do_POST(self):
         try:
@@ -350,9 +363,9 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             if largo < 0:
                 raise ValueError
         except ValueError:
-            return self._json(400, {"error": "Longitud inválida."})
+            return self._json(400, {"error": tr("Longitud inválida.")})
         if largo > 65536:
-            return self._json(413, {"error": "Demasiado grande."})
+            return self._json(413, {"error": tr("Demasiado grande.")})
         # Windows puede descartar el 401 si cerramos el socket con datos sin consumir.
         self.connection.settimeout(5)
         cuerpo = self.rfile.read(largo)
@@ -363,12 +376,12 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             if not isinstance(d, dict):
                 raise ValueError
         except (ValueError, RecursionError):
-            return self._json(400, {"error": "JSON inválido."})
+            return self._json(400, {"error": tr("JSON inválido.")})
         ruta = self.path.partition("?")[0]
         try:
             r = self.server.vista.hacer(ruta, d)
         except ValueError:
-            return self._json(400, {"error": "Acción o parámetros no permitidos."})
+            return self._json(400, {"error": tr("Acción o parámetros no permitidos.")})
         except Ocupado as e:
             return self._json(409, {"error": str(e)})
         except (cerebro.ErrorCerebro, ojo.ErrorOjo, OSError) as e:
@@ -376,8 +389,8 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             return self._json(500, {"error": str(e)[:200]})
         except Exception as e:
             registro(f"post: {type(e).__name__}")
-            return self._json(500, {"error": "Algo falló."})
-        return self._json(200, r) if r is not None else self._json(404, {"error": "No existe."})
+            return self._json(500, {"error": tr("Algo falló.")})
+        return self._json(200, r) if r is not None else self._json(404, {"error": tr("No existe.")})
 
 
 def crear_servidor(vista, puerto=0):
@@ -397,14 +410,14 @@ def servir(aj, puerto=0, sin_ventana=False, es_demo=False):
     if not sin_ventana:
         ventana.leer_tecla(aj["tecla"])
         if not ventana.ruta_edge():
-            raise OSError("No encuentro Microsoft Edge para abrir el HUD.")
+            raise OSError(tr("No encuentro Microsoft Edge para abrir el HUD."))
         crear = ojo._f(ojo.k32, "CreateMutexW", ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p)
         mutex = crear(None, False, "VigiaHUD")
         if not mutex:
             raise ctypes.WinError(ctypes.get_last_error())
         if ctypes.get_last_error() == 183:
             ojo.CloseHandle(mutex)
-            raise OSError("Vigía ya está abierto.")
+            raise OSError(tr("Vigía ya está abierto."))
     try:
         with crear_servidor(vista, puerto) as srv:
             if aj.get("celular") is True and not es_demo:
@@ -413,7 +426,7 @@ def servir(aj, puerto=0, sin_ventana=False, es_demo=False):
             p = srv.server_port
             url = f"http://127.0.0.1:{p}/{srv.token}/"
             if sin_ventana:
-                print(f"Dirección privada de Vigía: {url}", flush=True)
+                print(tr("Dirección privada de Vigía: {url}").format(url=url), flush=True)
             else:
                 vista.hud = ventana.HUD(url, aj)
                 if not es_demo:
@@ -427,9 +440,9 @@ def servir(aj, puerto=0, sin_ventana=False, es_demo=False):
                     vista.hud.mostrar()
 
                 def cambio(tecla):
-                    aviso = "" if tecla == aj["tecla"] else f"{aj['tecla']} ocupado. Usa {tecla} mientras se libera."
+                    aviso = "" if tecla == aj["tecla"] else tr("{ocupada} ocupado. Usa {tecla} mientras se libera.").format(ocupada=aj['tecla'], tecla=tecla)
                     vista.poner(tecla=tecla, aviso=aviso)
-                    print(aviso or f"Vigía · {tecla} para abrir · Ctrl+C para salir", flush=True)
+                    print(aviso or tr("Vigía · {tecla} para abrir · Ctrl+C para salir").format(tecla=tecla), flush=True)
                     registro(f"tecla: {tecla}")
 
                 acciones.en_hilo(ventana.escuchar_tecla, aj["tecla"], lambda: acciones.en_hilo(vista.pulsada), fallo, cambio, True)

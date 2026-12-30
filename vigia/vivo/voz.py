@@ -1,4 +1,5 @@
 """Síntesis adelantada y reproducción interrumpible. Sin abrir ningún micrófono."""
+from ..idioma import ingles, sapi, t as tr
 import base64
 import ctypes as c
 import io
@@ -31,18 +32,19 @@ sonar = ojo._f(c.WinDLL("winmm"),"PlaySoundW",c.c_int,c.c_void_p,c.c_void_p,c.c_
 
 class Voz:
     def __init__(self,aj):
-        self.comun = convoz.comun(aj)
+        self.comun = None if ingles(aj) else convoz.comun(aj)
         self.p = None
         self.lock = threading.Lock()
         if not self.comun:
-            self.p = subprocess.Popen(["powershell.exe","-NoProfile","-NonInteractive","-Command",SAPI],
+            guion = SAPI.replace("while (", sapi("$voz") + "while (", 1) if ingles(aj) else SAPI
+            self.p = subprocess.Popen(["powershell.exe","-NoProfile","-NonInteractive","-Command",guion],
                 creationflags=ojo.OCULTO,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
         hilo(self.calentar)
 
     def calentar(self):
         """Carga la voz al abrir y no con tu primera pregunta. No suena nada."""
         try:
-            self.preparar("Listo.")
+            self.preparar(tr("Listo."))
         except Exception:
             pass
 
@@ -131,7 +133,7 @@ class Carril:
                 try:
                     self.voz.reproducir(wav,inicio,self.parar,lambda n:self.fase("hablando","",n))
                 except Exception:
-                    self.fase("hablando",t+" (sin audio)",0)
+                    self.fase("hablando",t+tr(" (sin audio)"),0)
                 finally:
                     evento.set()
                     self.sonando.clear()

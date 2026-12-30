@@ -1,4 +1,5 @@
 """Una orden a la vez. El modelo propone, Windows identifica el destino y Python decide."""
+from .idioma import ingles, t as tr
 import datetime
 import json
 import math
@@ -13,7 +14,7 @@ from .entrada_pc import APPS, Bloqueado
 from .turnos import canal
 
 CLICS = ("click", "doble_click", "click_derecho")
-RIESGO = re.compile(r"enviar|publicar|comprar|pagar|borrar|eliminar|aceptar|permitir|allow|send|post|buy|delete|confirm"
+RIESGO = re.compile(r"enviar|publicar|comprar|pagar|borrar|eliminar|aceptar|permitir|allow|send|post|buy|delete|confirm|publish|pay|accept|remove|format|reset|order|checkout|unsubscribe|sign out"
                     r"|autorizar|aprobar|instalar|purchase|submit|approve|accept|pay\b|remove|publish", re.I)
 TERMINAL = re.compile(r"terminal|powershell|pwsh|cmd(?:\.exe|\b)|conhost|consolewindowclass|cascadia|"
                       r"visual studio code|(?:^|\s)code(?: - insiders)?\.exe|xterm|bash|consol[ae]", re.I)
@@ -60,7 +61,7 @@ def coordenadas(foto, x, y):
     izq, arriba, ancho, alto = foto["virtual"]
     w, h = foto["ancho"], foto["alto"]
     if type(x) is not int or type(y) is not int or not (0 <= x < w and 0 <= y < h):
-        raise Bloqueado("Punto fuera de la imagen.")
+        raise Bloqueado(tr("Punto fuera de la imagen."))
     return izq + x * ancho // w, arriba + y * alto // h
 
 
@@ -69,7 +70,7 @@ def _siguiente(orden, historial, foto, aj, comprobar):
     try:
         pedido = json.dumps(dict(orden=orden, pasos=historial, ancho=foto["ancho"], alto=foto["alto"]),
                             ensure_ascii=False)
-        prompt = INSTRUCCION + "Teclas posibles: " + ", ".join(pc.TECLAS) + "\n" + pedido
+        prompt = INSTRUCCION + ("Use English for user-facing text. Keep action keys unchanged. " if ingles(aj) else "") + "Teclas posibles: " + ", ".join(pc.TECLAS) + "\n" + pedido
         comprobar()
         motor = aj.get("cerebro_manos", "claude")
         if motor == "claude":
@@ -95,29 +96,29 @@ def _siguiente(orden, historial, foto, aj, comprobar):
 def _texto(a, campo, largo=1000):
     t = a.get(campo)
     if not isinstance(t, str) or not t.strip() or len(t) > largo or re.search(r"[\x00-\x1f\x7f]", t):
-        raise Bloqueado("El paso no tiene texto válido.")
+        raise Bloqueado(tr("El paso no tiene texto válido."))
     return t
 
 
 def _seguro(d):
     if d.get("protegido") is not False or not d.get("id") or not d.get("proceso"):
-        raise Bloqueado("No pude descartar un campo protegido.")
+        raise Bloqueado(tr("No pude descartar un campo protegido."))
     contexto = " ".join(d[k] for k in ("proceso", "titulo", "clase", "clases", "nombres", "nombre"))
     if TERMINAL.search(contexto):
-        raise Bloqueado("No actúo en terminales.")
+        raise Bloqueado(tr("No actúo en terminales."))
     if (SEGURIDAD.search(contexto) or re.search(r"claude", contexto, re.I)
             or d["titulo"].casefold() in ("ejecutar", "run")):
-        raise Bloqueado("Ventana protegida. Hazlo manualmente.")
+        raise Bloqueado(tr("Ventana protegida. Hazlo manualmente."))
 
 
 def _autorizar(d, punto, motivo, pedir, comprobar):
     if motivo:
         comprobar()
         if pedir(motivo) is not True:
-            raise Bloqueado("Cancelado sin confirmación.")
+            raise Bloqueado(tr("Cancelado sin confirmación."))
         comprobar()
         if pc.inspeccionar(punto) != d:
-            raise Bloqueado("El destino cambió tras la confirmación.")
+            raise Bloqueado(tr("El destino cambió tras la confirmación."))
     comprobar()
     pc.verificar(d, punto)
     comprobar()
@@ -138,12 +139,12 @@ def _actuar(a, foto, hud, pedir, comprobar, paso):
         riesgo = RIESGO.search(" ".join([marca, d["nombres"], d["clases"], str(a.get("texto", ""))]))
         motivo = ""
         if riesgo or not marca:
-            gesto = "Doble clic" if tipo == "doble_click" else "Clic"
-            motivo = gesto + " en " + (marca[:90] or (riesgo.group() if riesgo else "un control sin etiqueta"))
+            gesto = tr("Doble clic") if tipo == "doble_click" else tr("Clic")
+            motivo = gesto + tr(" en ") + (marca[:90] or (riesgo.group() if riesgo else tr("un control sin etiqueta")))
             if riesgo and riesgo.group().casefold() not in motivo.casefold():
                 motivo += " (" + riesgo.group() + ")"
         _autorizar(d, punto, motivo, pedir, comprobar)
-        _anotar(paso, tipo, "destino UIA " + json.dumps(marca[:160], ensure_ascii=False))
+        _anotar(paso, tipo, tr("destino UIA ") + json.dumps(marca[:160], ensure_ascii=False))
         comprobar()
         pc.verificar(d, punto)
         pc.pulsar(tipo == "click_derecho", tipo == "doble_click")
@@ -154,27 +155,27 @@ def _actuar(a, foto, hud, pedir, comprobar, paso):
         if tipo == "escribir":
             texto = _texto(a, "texto")
             if d.get("editable") is not True:
-                raise Bloqueado("No identifico un campo de escritura seguro.")
+                raise Bloqueado(tr("No identifico un campo de escritura seguro."))
             _autorizar(d, None, "", pedir, comprobar)
             pc.escribir(texto)
         else:
             combo = _texto(a, "combo", 32).lower()
             if combo not in pc.TECLAS:
-                raise Bloqueado("Atajo no permitido.")
-            motivo = "Pulsar " + combo if combo in ("enter", "alt+f4", "ctrl+w", "backspace") else ""
+                raise Bloqueado(tr("Atajo no permitido."))
+            motivo = tr("Pulsar ") + combo if combo in ("enter", "alt+f4", "ctrl+w", "backspace") else ""
             _autorizar(d, None, motivo, pedir, comprobar)
             pc.tecla(combo)
     elif tipo == "scroll":
         dx, dy = a.get("dx"), a.get("dy")
         if not all(type(n) is int and abs(n) <= 20 for n in (dx, dy)) or not (dx or dy):
-            raise Bloqueado("Desplazamiento inválido.")
+            raise Bloqueado(tr("Desplazamiento inválido."))
         pc.scroll(dx, dy)
     elif tipo == "abrir":
         pc.abrir(_texto(a, "programa_o_url", 2048))
     elif tipo == "esperar":
         seg = a.get("seg")
         if type(seg) not in (float, int) or not 0 <= seg <= 10:
-            raise Bloqueado("Espera inválida.")
+            raise Bloqueado(tr("Espera inválida."))
         fin = time.monotonic() + seg
         while time.monotonic() < fin:
             comprobar()
@@ -191,7 +192,7 @@ def _anotar(paso, tipo, resultado):
 
 def _primer_paso(orden, propuesta):
     # No interpretar como destinos los nombres dentro del texto que se va a escribir.
-    tarea = re.split(r'\b(?:escribe|escribir|teclea|pega)\b(?!\s+en\b)', orden, maxsplit=1, flags=re.I)[0]
+    tarea = re.split(r'\b(?:escribe|escribir|teclea|pega|type|write|paste)\b(?!\s+en\b)', orden, maxsplit=1, flags=re.I)[0]
     web = re.search(r"https?://[^\s<>\"“”]+|(?<![\w@.])(?:[\w-]+\.)+(?:com|org|net|es|pe|io|dev|app|edu|gov)\b(?:/\S*)?", tarea, re.I)
     app = re.search(r"\b(" + "|".join(map(re.escape, APPS)) + r")\b", tarea, re.I)
     if not web and not app:
@@ -217,8 +218,8 @@ def _bucle(orden, pedir, hud, aj, max_pasos, comprobar):
     historial = []
     for paso in range(1, max_pasos + 1):
         comprobar()
-        estado = f"Paso {paso} de {max_pasos}"
-        canal().poner(paso=estado, estado="Actuando")
+        estado = tr("Paso {paso} de {max_pasos}").format(paso=paso, max_pasos=max_pasos)
+        canal().poner(paso=estado, estado=tr("Actuando"))
         hud.estado(estado)
         foto = ojo.capturar(virtual=True, maximo=aj["captura_max"])
         try:
@@ -227,7 +228,7 @@ def _bucle(orden, pedir, hud, aj, max_pasos, comprobar):
             raise
         except Exception:
             _anotar(paso, "cerebro", "error")
-            return "Falló el cerebro. Detuve la tarea."
+            return tr("Falló el cerebro. Detuve la tarea.")
         if paso == 1 and a["accion"] in (*CLICS, "escribir", "tecla", "scroll"):
             a = _primer_paso(orden, a)
         tipo = a["accion"]
@@ -241,7 +242,7 @@ def _bucle(orden, pedir, hud, aj, max_pasos, comprobar):
         if r:
             return r
         historial.append({k: v for k, v in a.items() if k in ("accion", "x", "y", "combo", "dx", "dy")})
-    return "Alcancé el máximo de pasos."
+    return tr("Alcancé el máximo de pasos.")
 
 
 def ejecutar(orden: str, hablar, confirmar, hud=None, max_pasos=15, max_seg=180, *, config=None, al_iniciar=None) -> str:
@@ -250,16 +251,16 @@ def ejecutar(orden: str, hablar, confirmar, hud=None, max_pasos=15, max_seg=180,
         if al_iniciar:
             al_iniciar(libre)
         if not libre:
-            return "Ya estoy atendiendo otro pedido."
+            return tr("Ya estoy atendiendo otro pedido.")
         fin = time.monotonic() + max_seg
         cerrar = hud is None
         terminado = threading.Event()
 
         def comprobar():
             if not math.isfinite(fin) or time.monotonic() >= fin:
-                raise Bloqueado("Alcancé el límite de tiempo.")
+                raise Bloqueado(tr("Alcancé el límite de tiempo."))
             if c.detenido() or pc.freno():
-                raise Bloqueado("Tarea detenida.")
+                raise Bloqueado(tr("Tarea detenida."))
 
         def vigilar():
             with ojo.con_dpi():
@@ -282,11 +283,11 @@ def ejecutar(orden: str, hablar, confirmar, hud=None, max_pasos=15, max_seg=180,
         except Bloqueado as e:
             r = str(e)
         except Exception:
-            r = "No pude verificar o ejecutar el paso. Me detuve."
+            r = tr("No pude verificar o ejecutar el paso. Me detuve.")
         finally:
             terminado.set()
             guardia.join()
-        c.poner(respuesta=r, estado="Listo", paso="", confirmar="")
+        c.poner(respuesta=r, estado=tr("Listo"), paso="", confirmar="")
         with suppress(Exception):
             hud.estado(r)
         if cerrar and hud:

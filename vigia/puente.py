@@ -3,6 +3,8 @@
 Si el HUD está abierto, le pasa el pedido: se ve la captura y la respuesta, con sus botones. Si no, lo hace aquí mismo.
 Siempre devuelve una respuesta corta, para decirla en voz alta.
 """
+from . import idioma
+from .idioma import t as tr
 import json
 import urllib.error
 import urllib.request
@@ -31,7 +33,9 @@ def _al_hud(s, texto, tiempo):
 
 
 def preguntar(texto, config=None, tiempo=170):
-    """Mira la ventana que tienes delante y contesta `texto`, corto. Lanza un error con un mensaje en español si no puede."""
+    """Mira la ventana que tienes delante y contesta `texto`, corto. Lanza un error con un mensaje en el idioma configurado si no puede."""
+    aj = ajustes.cargar(config)
+    idioma.configurar(aj["idioma"])
     s = sesion()
     if s:
         try:
@@ -42,14 +46,13 @@ def preguntar(texto, config=None, tiempo=170):
             except ValueError:
                 motivo = None
             if e.code == 409:
-                return motivo or "Todavía estoy pensando lo anterior."
+                return motivo or tr("Todavía estoy pensando lo anterior.")
             if e.code == 500 and motivo:
                 return motivo
             registro(f"puente: el HUD contestó {e.code}")
-            return "El HUD rechazó el pedido. Vuelve a abrir Vista."
+            return tr("El HUD rechazó el pedido. Vuelve a abrir Vista.")
         except (OSError, ValueError, KeyError):
             registro("puente: el HUD no contestó; miro desde aquí")
-    aj = ajustes.cargar(config)
     try:
         _, r = mirada.una_vez(texto, aj, voz=True)
     except (cerebro.ErrorCerebro, ojo.ErrorOjo) as e:

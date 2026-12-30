@@ -2,6 +2,7 @@
 
 La usan el HUD, las pruebas por línea de comandos y el puente con el asistente de voz.
 """
+from .idioma import t as tr
 import threading
 import time
 
@@ -42,16 +43,16 @@ def contestar(m, texto, modo, aj, voz=False):
     if modo == "calorias":
         x = cerebro.comida(salida, aj)
         if not x:
-            return {"modo": modo, "texto": "No veo ninguna comida en lo que tienes en pantalla.", "comida": None, "borrador": ""}
-        frase = f"{x['que']}: unas {x['kcal']} calorías y {x['proteina_g']} gramos de proteína, a ojo."
+            return {"modo": modo, "texto": tr("No veo ninguna comida en lo que tienes en pantalla."), "comida": None, "borrador": ""}
+        frase = tr("{que}: unas {kcal} calorías y {proteina} gramos de proteína, a ojo.").format(que=x['que'], kcal=x['kcal'], proteina=x['proteina_g'])
         if x["meta_proteina"]:
-            frase += f" Es el {round(x['parte_meta'] * 100)} % de tu meta de proteína del día."
+            frase += tr(" Es el {porcentaje} % de tu meta de proteína del día.").format(porcentaje=round(x['parte_meta'] * 100))
         return {"modo": modo, "texto": frase, "comida": x, "borrador": ""}
     salida = cerebro.limpiar(salida)
     if modo == "redactar":
         if "NADA QUE RESPONDER" in salida.upper():
-            return {"modo": modo, "texto": "No veo nada a qué responder en esta ventana.", "comida": None, "borrador": ""}
-        return {"modo": modo, "texto": "Este es el borrador. Revísalo y, si te gusta, pégalo en la ventana.", "comida": None, "borrador": salida}
+            return {"modo": modo, "texto": tr("No veo nada a qué responder en esta ventana."), "comida": None, "borrador": ""}
+        return {"modo": modo, "texto": tr("Este es el borrador. Revísalo y, si te gusta, pégalo en la ventana."), "comida": None, "borrador": salida}
     return {"modo": modo, "texto": salida, "comida": None, "borrador": ""}
 
 

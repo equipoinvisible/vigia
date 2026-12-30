@@ -1,4 +1,5 @@
 """Bienvenida visual de Vigía. La presencia de una cara no acredita identidad."""
+from .idioma import t as tr
 import argparse
 import json
 import math
@@ -83,10 +84,10 @@ def _detectar(camaras, presente):
 
 def _estado(segundos, cara):
     if segundos < 2:
-        return "ESCANEANDO…"
+        return tr("ESCANEANDO…")
     if segundos < 3:
-        return "ROSTRO DETECTADO" if cara else "SISTEMAS EN LÍNEA"
-    return "BIENVENIDO"
+        return tr("ROSTRO DETECTADO") if cara else tr("SISTEMAS EN LÍNEA")
+    return tr("BIENVENIDO")
 
 
 def _dibujar(c, lado, t, cara):
@@ -151,7 +152,7 @@ def mostrar(camaras=(), parar=None):
     x, y = x + (ancho-lado)//2, y + (alto-lado)//2
     root = tk.Tk()
     try:
-        root.title("Vigía · Bienvenida")
+        root.title(tr("Vigía · Bienvenida"))
         root.overrideredirect(True)
         root.configure(bg=hud.TRANSPARENTE)
         root.attributes("-topmost", True, "-transparentcolor", hud.TRANSPARENTE)
@@ -182,6 +183,6 @@ def mostrar(camaras=(), parar=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--demo", required=True, action="store_true", help="Solo animación, sin cámara")
+    parser.add_argument("--demo", required=True, action="store_true", help=tr("Solo animación, sin cámara"))
     parser.parse_args()
     mostrar()

@@ -1,4 +1,5 @@
 """Entrada Win32. Coordenadas físicas en todo el escritorio virtual."""
+from .idioma import t as tr
 import ctypes as c
 import json
 import os
@@ -55,9 +56,9 @@ def _foco(opcional=False):
     if not _u.GetGUIThreadInfo(0, c.byref(datos)) or not datos.foco:
         if opcional:
             return None
-        raise Bloqueado("No puedo verificar el foco de escritura.")
+        raise Bloqueado(tr("No puedo verificar el foco de escritura."))
     if ojo.clase(datos.foco).lower().startswith(("edit", "richedit")) and ojo.GetWindowLongW(datos.foco, -16) & 0x20:
-        raise Prohibido("Campo de contraseña.")
+        raise Prohibido(tr("Campo de contraseña."))
     return datos.foco
 
 
@@ -85,7 +86,7 @@ _send = ojo._f(_u, "SendInput", w.UINT, w.UINT, c.POINTER(Entrada), c.c_int)
 def _enviar(eventos):
     n = len(eventos)
     if _send(n, (Entrada * n)(*eventos), c.sizeof(Entrada)) != n:
-        raise Bloqueado("Windows rechazó la entrada.")
+        raise Bloqueado(tr("Windows rechazó la entrada."))
 
 
 def _mouse(flags, dato=0, x=0, y=0):
@@ -99,7 +100,7 @@ def _tecla(vk, scan=0, flags=0):
 def cursor():
     p = w.POINT()
     if not _u.GetCursorPos(c.byref(p)):
-        raise Bloqueado("No puedo comprobar el puntero.")
+        raise Bloqueado(tr("No puedo comprobar el puntero."))
     return p.x, p.y
 
 
@@ -125,12 +126,12 @@ def ventana(punto=None):
 def inspeccionar(punto):
     h = ventana(punto)
     if not h:
-        raise Bloqueado("No identifico la ventana.")
+        raise Bloqueado(tr("No identifico la ventana."))
     foco = _foco() if punto is None else None
     titulo = ojo.titulo(h)
     proceso = ojo.proceso(ojo.pid(h))
     if not proceso:
-        raise Bloqueado("No identifico el programa.")
+        raise Bloqueado(tr("No identifico el programa."))
     args = ["-Punto", "-X", str(punto[0]), "-Y", str(punto[1])] if punto else []
     d = json.loads(ojo._uia("-Hwnd", str(h), "-Inspeccionar", *args, tiempo=5))
     return dict(d, hwnd=h, proceso=proceso, titulo=titulo, clase=ojo.clase(h), foco=foco)
@@ -141,7 +142,7 @@ def esperar_libre(comprobar):
     while any(_pulsada(k) & 0x8000 for k in range(1,255)):
         comprobar()
         if time.monotonic() >= fin:
-            raise Bloqueado("Suelta las teclas y botones antes de continuar.")
+            raise Bloqueado(tr("Suelta las teclas y botones antes de continuar."))
         time.sleep(.01)
 
 
@@ -150,19 +151,19 @@ def verificar(d, punto, comprobar=lambda:None):
     if punto is None:
         foco = _foco(opcional=True)
         if d.get("foco") and foco != d["foco"]:
-            raise Bloqueado("Cambió el campo de escritura.")
+            raise Bloqueado(tr("Cambió el campo de escritura."))
     h = ventana(punto)
     if not h or h != d["hwnd"] or (ojo.pid(h) != d["pid"] if "pid" in d else ojo.proceso(ojo.pid(h)) != d["proceso"]):
-        raise Bloqueado("Cambió la ventana de destino.")
+        raise Bloqueado(tr("Cambió la ventana de destino."))
     if punto:
         actual = cursor()
         if any(abs(a-b)>3 for a,b in zip(actual,punto)) or ventana(actual)!=h:
-            raise Bloqueado("Cambió el puntero.")
+            raise Bloqueado(tr("Cambió el puntero."))
 
 
 def mover(punto, virtual):
     if ojo.escritorio_virtual() != virtual or not _monitor(w.POINT(*punto), 0):
-        raise Bloqueado("Cambió la pantalla o el punto queda fuera.")
+        raise Bloqueado(tr("Cambió la pantalla o el punto queda fuera."))
     x, y, ancho, alto = virtual
     def absoluto(i, n):
         return ((2*i+1) * 65536) // (2*n)
@@ -201,7 +202,8 @@ def scroll(dx, dy):
 
 APPS = {"chrome": "chrome.exe", "google chrome": "chrome.exe", "edge": "msedge.exe",
         "microsoft edge": "msedge.exe", "firefox": "firefox.exe", "bloc de notas": "notepad.exe",
-        "notepad": "notepad.exe", "calculadora": "calc.exe", "explorador": "explorer.exe"}
+        "notepad": "notepad.exe", "calculadora": "calc.exe", "explorador": "explorer.exe",
+        "calculator": "calc.exe", "file explorer": "explorer.exe"}
 
 
 def abrir(destino):
@@ -225,5 +227,5 @@ def abrir(destino):
     url = urlsplit(destino)
     if (not re.match(r"^https?://", destino) or not url.hostname or url.username is not None
             or re.search(r'[\s\\"<>]', destino)):
-        raise Bloqueado("Solo abro programas conocidos y direcciones web.")
+        raise Bloqueado(tr("Solo abro programas conocidos y direcciones web."))
     os.startfile(destino)

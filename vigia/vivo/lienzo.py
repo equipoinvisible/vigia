@@ -1,4 +1,5 @@
 """Cola de trazos sin esperas. El reloj de la interfaz hace avanzar cada recorrido."""
+from ..idioma import t as tr
 import math
 import queue
 import time
@@ -103,18 +104,18 @@ def lamina(ruta):
             s.linea([(i,0),(i,540)],0x548AB2,.55,52)
         for i in range(0,540,32):
             s.linea([(0,i),(1000,i)],0x548AB2,.55,52)
-        s.texto(60,43,"VIGÍA    /    LIENZO",16,0x56EFFF,0)
-        s.texto(56,79,"Anotaciones en pantalla",38)
+        s.texto(60,43,tr("VIGÍA    /    LIENZO"),16,0x56EFFF,0)
+        s.texto(56,79,tr("Anotaciones en pantalla"),38)
         for a in [
             {"numero":{"en":[83,213],"n":1}},
-            {"texto":{"en":[120,193],"t":"Elige el archivo","tam":26}},
+            {"texto":{"en":[120,193],"t":tr("Elige el archivo"),"tam":26}},
             {"subraya":[121,237,305,237],"color":"ambar"},
             {"caja":[61,290,370,159],"color":"verde"},
-            {"texto":{"en":[92,308],"t":"Actividad","tam":22}},
+            {"texto":{"en":[92,308],"t":tr("Actividad"),"tam":22}},
             {"trazo":[[93,416],[136,390],[172,405],[227,366],[266,383],[313,357],[350,369],[392,332]]},
-            {"flecha":{"de":[566,245],"a":[746,334],"texto":"Pulsa aquí para guardar"},"color":"ambar"},
+            {"flecha":{"de":[566,245],"a":[746,334],"texto":tr("Pulsa aquí para guardar")},"color":"ambar"},
             {"circulo":[805,375,68],"color":"rojo"},
-            {"texto":{"en":[758,357],"t":"Guardar","tam":23}},
+            {"texto":{"en":[758,357],"t":tr("Guardar"),"tam":23}},
             {"numero":{"en":[525,228],"n":2},"color":"ambar"}]:
             pintar(s,a,1)
         ruta.write_bytes(s.png())

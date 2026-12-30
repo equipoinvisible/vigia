@@ -1,4 +1,5 @@
 """python -m vigia.vivo [--demo | --foto CARPETA]"""
+from ..idioma import t as tr
 import argparse
 import ctypes
 import os
@@ -13,10 +14,10 @@ class Demo:
     velocidad = "normal"
 
     def pedir(self,texto,imagen,al_accion,parar):
-        for a in [{"di":"Este es el título del proyecto."},
+        for a in [{"di":tr("Este es el título del proyecto.")},
                   {"caja":[70,75,480,88]},
-                  {"di":"Y aquí puedes guardar. Sin romper nada, por una vez."},
-                  {"flecha":{"de":[705,384],"a":[892,507],"texto":"Guardar"},"color":"ambar"},
+                  {"di":tr("Y aquí puedes guardar. Sin romper nada, por una vez.")},
+                  {"flecha":{"de":[705,384],"a":[892,507],"texto":tr("Guardar")},"color":"ambar"},
                   {"fin":True}]:
             if parar.wait(.12):
                 return
@@ -58,13 +59,14 @@ def arrancar(args):
         pantalla = Escritorio(args.demo)
         lienzo = Lienzo()
         if args.demo:
-            aj = {}
+            aj = {"idioma": args.lang}
             demo = Demo()
             sesion = manos = demo
             foto = inventada(monitor(cursor()))
             captura = Captura(lambda:foto)
         else:
             aj = ajustes.cargar(args.config)
+            ajustes.aplicar_idioma(aj, args.lang)
             base = args.config or os.getenv("VISTA_CONFIG")
             if base and aj.get("contexto"):
                 aj["contexto"] = [Path(base).resolve().parent/p for p in aj["contexto"]]
@@ -85,11 +87,13 @@ def arrancar(args):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Vigía vivo")
-    p.add_argument("--config")
+    valor = ajustes.idioma_cli()
+    p = argparse.ArgumentParser(description=tr("Vigía vivo"))
+    ajustes.opcion_idioma(p, valor)
+    p.add_argument("--config", help=tr("Archivo de configuración (si no, la variable VISTA_CONFIG)."))
     g = p.add_mutually_exclusive_group()
-    g.add_argument("--demo",action="store_true")
-    g.add_argument("--foto",type=Path)
+    g.add_argument("--demo",action="store_true",help=tr("Demostración con datos inventados."))
+    g.add_argument("--foto",type=Path,metavar=tr("CARPETA"),help=tr("Guarda imágenes de ejemplo."))
     args = p.parse_args()
     if args.foto:
         fotos(args.foto)

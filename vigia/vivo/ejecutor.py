@@ -1,4 +1,5 @@
 """Una orden exclusiva, dos carriles. Los deltas nunca esperan a la voz."""
+from ..idioma import t as tr
 from collections import deque
 import queue
 from types import SimpleNamespace
@@ -59,12 +60,16 @@ MOTIVOS = {
 }
 
 
+def respuesta(texto):
+    return re.sub(r"^vig[ií]a[,\s]+","",normal(texto))
+
+
 def motivo(error):
-    if isinstance(error,Bloqueado) and str(error) in MOTIVOS:
+    if isinstance(error,Bloqueado) and str(error) in map(tr, MOTIVOS):
         return str(error)
     if isinstance(error,Prohibido):
-        return "Acción bloqueada por seguridad."
-    return "No pude ejecutar ese paso."
+        return tr("Acción bloqueada por seguridad.")
+    return tr("No pude ejecutar ese paso.")
 
 
 class Permiso:
@@ -139,18 +144,18 @@ class Ejecutor:
         return self.permiso.responder(si)
 
     def orden(self,texto):
-        k = re.sub(r"^vig[ií]a[,\s]+","",normal(texto))
-        if k in ("para","parar","detente","cancelar","cancela"):
+        k = respuesta(texto)
+        if k in ("para","parar","detente","cancelar","cancela","stop","cancel"):
             self.parar()
             return True
         if self.permiso.texto:
-            if k not in ("si","no"):
+            if k not in ("si","yes","no"):
                 return False
-            return self.confirmar(k=="si")
+            return self.confirmar(k in ("si","yes"))
         with self.lock:
-            if self.activo or k in ("si","no") or not k:
+            if self.activo or k in ("si","yes","no") or not k:
                 return False
-            continuar = self.pausa and k in ("continua","reanuda","sigue")
+            continuar = self.pausa and k in ("continua","reanuda","sigue","continue","resume")
             if continuar:
                 texto = self.pedido+"\nTras la pausa revisa la captura actual. No repitas lo ya ejecutado."
             self.pedido = re.sub(r"^vig[ií]a[,\s]+","",texto.strip(),flags=re.I)
@@ -166,16 +171,16 @@ class Ejecutor:
         self.permiso.responder(False)
         self.sesion.parar()
         self.voz.callar()
-        self.fase("dormido","En pausa. Tú tienes el control." if manual else "Parado")
+        self.fase("dormido",tr("En pausa. Tú tienes el control.") if manual else tr("Parado"))
 
     def comprobar(self):
         if self.stop.is_set() or time.monotonic()>=self.fin:
-            raise Prohibido("Orden interrumpida.")
+            raise Prohibido(tr("Orden interrumpida."))
 
     def pedir_si(self,texto):
         self.comprobar()
         if not self.permiso.pedir(texto,self.stop,self.fase):
-            raise Prohibido("Cancelado sin confirmación.")
+            raise Prohibido(tr("Cancelado sin confirmación."))
         self.comprobar()
         self.fase("actuando")
 
@@ -193,7 +198,7 @@ class Ejecutor:
                 self.stop.wait(v)
                 self.comprobar()
             else:
-                self.fase("actuando",{"control":"clic","tecla":"Tecla "+str(v) if k=="tecla" else ""}.get(k,k.capitalize()))
+                self.fase("actuando",{"control":tr("clic"),"tecla":tr("Tecla ")+str(v) if k=="tecla" else ""}.get(k,tr(k.capitalize())))
                 opciones = {"etiqueta":a["etiqueta"]} if "etiqueta" in a else {}
                 self.moviendo = True  # El freno del mouse solo mira mientras Vigía tiene el control.
                 self.manos.ejecutar(k,v,foto,orden,self.pedir_si,self.comprobar,atajo,**opciones)
@@ -208,7 +213,7 @@ class Ejecutor:
             self.fallos += 1
             self.error = f"{k}: {motivo(error)}"
             if self.fallos>=3:
-                raise Prohibido("Fallaron tres pasos seguidos. "+self.error) from None
+                raise Prohibido(tr("Fallaron tres pasos seguidos. ")+self.error) from None
             return False
         finally:
             self.moviendo = False
@@ -235,11 +240,11 @@ class Ejecutor:
                 return
             cuenta += 1
             if cuenta>100:
-                raise Bloqueado("Demasiadas acciones en un turno.")
+                raise Bloqueado(tr("Demasiadas acciones en un turno."))
             k = tipo(a)
             ultimo = k in ("pregunta","fin","mira","zoom")
-            if k in ("di","pregunta") and normal(a[k]) in ("si","vigia si","vigia, si"):
-                raise Bloqueado("La confirmación debe venir de ti.")
+            if k in ("di","pregunta") and respuesta(a[k]) in ("si","yes"):
+                raise Bloqueado(tr("La confirmación debe venir de ti."))
             pasos.put((a,time.monotonic()))
 
         def producir():
@@ -260,7 +265,7 @@ class Ejecutor:
                 continue
             if item is None:
                 if not resultados and not self.error:
-                    raise Bloqueado("No recibí acciones válidas.")
+                    raise Bloqueado(tr("No recibí acciones válidas."))
                 return resultados
             if isinstance(item,Exception):
                 raise item
@@ -386,7 +391,7 @@ class Ejecutor:
                 if not self.error and anterior[-1] in ("fin","pregunta"):
                     break
             else:
-                raise Bloqueado("Alcancé los 25 turnos.")
+                raise Bloqueado(tr("Alcancé los 25 turnos."))
             self.carril.frases.put(None)
             while not self.carril.fin.wait(.025):
                 self.comprobar()
@@ -403,11 +408,11 @@ class Ejecutor:
         try:
             with ojo.con_dpi(), self.canal.turno() as mio:
                 if not mio:
-                    raise Bloqueado("Hay otra tarea en curso.")
+                    raise Bloqueado(tr("Hay otra tarea en curso."))
                 self.correr(orden)
         except Exception as e:
             if not self.stop.is_set():
-                mensaje = str(e) if isinstance(e,(Bloqueado,RuntimeError)) else "No pude completar ese paso."
+                mensaje = str(e) if isinstance(e,(Bloqueado,RuntimeError)) else tr("No pude completar ese paso.")
                 self.stop.set()
                 self.sesion.parar()
                 self.voz.callar()

@@ -1,4 +1,7 @@
 """Datos inventados. Ninguna prueba llama a Claude, lee el escritorio ni envía pulsaciones."""
+from vigia import idioma as _idioma
+_idioma.IDIOMA_POR_DEFECTO = "es"
+_idioma.configurar("es")
 import http.client
 import importlib.util
 import sys

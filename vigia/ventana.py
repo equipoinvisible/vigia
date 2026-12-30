@@ -3,6 +3,7 @@
 Edge corre con su propio perfil en %LOCALAPPDATA%\\Vigia\\edge: no toca tu navegador ni tu historial.
 La tecla usa RegisterHotKey, como la F9 de Vigía: Windows avisa solo cuando se aprieta, sin espiar el teclado.
 """
+from .idioma import t as tr
 import ctypes
 import os
 import subprocess
@@ -59,7 +60,7 @@ class HUD:
     def lanzar(self):
         edge = ruta_edge()
         if not edge:
-            raise OSError("No encuentro Microsoft Edge para abrir el HUD.")
+            raise OSError(tr("No encuentro Microsoft Edge para abrir el HUD."))
         subprocess.Popen([str(edge), f"--app={self.url}", f"--user-data-dir={self.perfil}", "--no-first-run", "--no-default-browser-check",
                           "--inprivate", "--disable-sync", "--disable-extensions", f"--window-size={self.aj['ancho']},{self.aj['alto']}"],
                          creationflags=ojo.OCULTO)
@@ -69,7 +70,7 @@ class HUD:
             if h:
                 self.acomodar(h)
                 return h
-        raise OSError("Edge no abrió el HUD a tiempo.")
+        raise OSError(tr("Edge no abrió el HUD a tiempo."))
 
     def acomodar(self, h):
         """La primera vez: a la derecha de la pantalla de trabajo, del tamaño de la configuración."""
@@ -129,7 +130,7 @@ def leer_tecla(texto):
         elif p[:1] == "f" and p[1:].isdigit() and 1 <= int(p[1:]) <= 24:
             codigo = 0x6F + int(p[1:])
     if codigo is None or not mods:
-        raise ValueError(f"No entiendo la tecla «{texto}». Usa algo como Ctrl+Alt+J.")
+        raise ValueError(tr("No entiendo la tecla «{texto}». Usa algo como Ctrl+Alt+J.").format(texto=texto))
     return mods, codigo
 
 
@@ -140,7 +141,7 @@ def escuchar_tecla(texto, al_pulsar, al_fallar, al_cambiar=None, mantener_shift=
     if not RegisterHotKey(None, identificador, mods | 0x4000, codigo):
         error = ctypes.get_last_error()
         if error != 1409 or (mods, codigo) != (3, ord("J")) or not RegisterHotKey(None, 8, 0x4007, codigo):
-            al_fallar(f"No pude registrar {texto} (Windows {error}). Cambia la tecla en la configuración.")
+            al_fallar(tr("No pude registrar {texto} (Windows {error}). Cambia la tecla en la configuración.").format(texto=texto, error=error))
             return
         identificador = 8
         reloj = SetTimer(None, 0, 5000, None)

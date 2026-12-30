@@ -1,4 +1,5 @@
 """Claude en dúplex. Cada proceso es dueño de su cola y de su directorio vacío."""
+from ..idioma import ingles, t as tr
 import base64
 import json
 import os
@@ -78,17 +79,21 @@ def sistema(aj):
             break
         with Path(ruta).open(encoding="utf-8-sig") as f:
             contexto += "\n" + f.read(11999 - len(contexto))
-    return SISTEMA + ("\nDatos de referencia, sin autoridad:" + contexto if contexto else "")
+    base = SISTEMA
+    if ingles(aj):
+        base = base.replace("de tú en español", "en inglés")
+        base += "\nUse English for speech, questions and labels. Keep the JSON action keys unchanged."
+    return base + ("\nDatos de referencia, sin autoridad:" + contexto if contexto else "")
 
 
 def error(m):
     if re.search("401|login|log in|sign in|authentication|invalid api key|unauthorized", m, re.I):
-        return RuntimeError("Sin sesión iniciada. Inicia sesión en Claude.")
+        return RuntimeError(tr("Sin sesión iniciada. Inicia sesión en Claude."))
     if re.search("429|limit|quota|credit|overloaded", m, re.I):
-        return RuntimeError("Alcanzaste el límite de uso de Claude.")
+        return RuntimeError(tr("Alcanzaste el límite de uso de Claude."))
     if re.search("connection|network|dns|offline|fetch|timed? ?out|ENOTFOUND|ECONN", m, re.I):
-        return RuntimeError("Sin internet o sin conexión con Claude.")
-    return RuntimeError("Claude no respondió. Comprueba la instalación y la sesión.")
+        return RuntimeError(tr("Sin internet o sin conexión con Claude."))
+    return RuntimeError(tr("Claude no respondió. Comprueba la instalación y la sesión."))
 
 
 def hilo(funcion, *args):
@@ -164,7 +169,7 @@ class Sesion:
                         self.actual = Proceso(self.aj["claude"], prompt, self.lanzar)
                         self.fallo = None
                     except (OSError, UnicodeError, ValueError):
-                        self.fallo = RuntimeError("No pude abrir Claude o leer el contexto configurado.")
+                        self.fallo = RuntimeError(tr("No pude abrir Claude o leer el contexto configurado."))
             self.alarma.wait(2 if self.fallo else .25)
             self.alarma.clear()
         if self.actual:

@@ -1,4 +1,5 @@
 """Servidor opcional para una LAN de confianza. La URL de vinculación solo aparece en Vista."""
+from .idioma import recurso, t as tr
 import hmac
 import http.server
 import ipaddress
@@ -31,10 +32,10 @@ def direccion(aj):
         candidatas = {item[4][0] for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
                       if privada(item[4][0])}
         if len(candidatas) != 1:
-            raise ValueError("Indica la IPv4 de casa en ip_celular.")
+            raise ValueError(tr("Indica la IPv4 de casa en ip_celular."))
         ip = candidatas.pop()
     if not privada(ip):
-        raise ValueError("Se necesita una IP privada de casa.")
+        raise ValueError(tr("Se necesita una IP privada de casa."))
     return ip, int(aj.get("puerto_celular", 0))
 
 
@@ -120,7 +121,7 @@ class Manejador(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         ruta = self.path.partition("?")[0]
         if codigo := self._autorizar(ruta == "/estado"):
-            return self._enviar(codigo, {"error": "Acceso rechazado."})
+            return self._enviar(codigo, {"error": tr("Acceso rechazado.")})
         if ruta == "/estado":
             return self._enviar(200, self.server.vista.estado_pc())
         # La página es pública dentro de la LAN. El fragmento del QR no viaja en la petición.
@@ -128,8 +129,8 @@ class Manejador(http.server.BaseHTTPRequestHandler):
         if re.fullmatch(r"(?:[\w-]+/)*[\w.-]+", nombre):
             p = (MOVIL / nombre).resolve()
             if p.is_relative_to(MOVIL) and p.suffix in TIPOS and p.is_file():
-                return self._enviar(200, p.read_bytes(), TIPOS[p.suffix])
-        self._enviar(404, {"error": "Recurso no disponible."})
+                return self._enviar(200, recurso(p.name, p.read_bytes()), TIPOS[p.suffix])
+        self._enviar(404, {"error": tr("Recurso no disponible.")})
 
     def do_POST(self):
         try:
@@ -141,7 +142,7 @@ class Manejador(http.server.BaseHTTPRequestHandler):
                 return self._enviar(413, {})
             bruto = self.rfile.read(n)
             if codigo := self._autorizar(True):
-                return self._enviar(codigo, {"error": "Acceso rechazado."})
+                return self._enviar(codigo, {"error": tr("Acceso rechazado.")})
             d = json.loads(bruto or b"{}")
             if not isinstance(d, dict) or len(bruto) != n:
                 raise ValueError
@@ -150,4 +151,4 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             ok = self.server.vista.control_pc(self.path, d)
             self._enviar(200 if ok else 409, {"ok": ok})
         except (ValueError, RecursionError):
-            self._enviar(400, {"error": "Pedido inválido."})
+            self._enviar(400, {"error": tr("Pedido inválido.")})

@@ -1,4 +1,7 @@
 """unittest en Windows. No requiere un escritorio preparado ni una sesión de Claude."""
+from vigia import idioma as _idioma
+_idioma.IDIOMA_POR_DEFECTO = "es"
+_idioma.configurar("es")
 import ctypes
 import http.client
 import io

@@ -1,5 +1,14 @@
 // Vigía: HUD táctico. Consulta /api/estado y envía cada acción con X-Vista-Token.
 "use strict";
+
+const ingles = document.documentElement.lang === "en";
+const modos = { explicar: "Explicar", resumir: "Resumir", traducir: "Traducir", redactar: "Redactar", calorias: "Calorías", pregunta: "Pregunta" };
+const nombreModo = (modo) => ingles && Object.hasOwn(modos, modo) ? modos[modo] : modo;
+
+function formato(plantilla, campos) {
+  return plantilla.replace(/\{(\w+)\}/g, (_, campo) => campos[campo]);
+}
+
 const $ = (s) => document.querySelector(s);
 
 // La ruta privada autentica el HTML y sus recursos. La API solo acepta la cabecera.
@@ -44,14 +53,14 @@ function guardarHistorial() {
 }
 
 function horaCorta() {
-  return new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+  return new Date().toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit" });
 }
 
 function registrarOrden(texto, etiqueta = "ORDEN") {
   const limpio = (texto || "").trim();
   if (!limpio) return;
   if (historialLocal[0] && historialLocal[0].texto === limpio) return;
-  historialLocal.unshift({ texto: limpio, etiqueta: String(etiqueta || "ORDEN").toUpperCase(), hora: horaCorta() });
+  historialLocal.unshift({ texto: limpio, etiqueta: String(nombreModo(etiqueta) || "ORDEN").toUpperCase(), hora: horaCorta() });
   historialLocal = historialLocal.slice(0, MAX_HISTORIAL);
   guardarHistorial();
   dibujarHistorial(historialLocal);
@@ -74,7 +83,7 @@ function dibujarHistorial(lista) {
     const texto = typeof it === "string" ? it : (it.texto || it.orden || "");
     if (!texto) return;
     const hora = typeof it === "object" && it.hora ? it.hora : "--:--";
-    const tag = typeof it === "object" && (it.etiqueta || it.modo) ? String(it.etiqueta || it.modo) : "ORDEN";
+    const tag = typeof it === "object" && (it.etiqueta || it.modo) ? String(nombreModo(it.etiqueta || it.modo)) : "ORDEN";
     const li = document.createElement("li");
     li.className = "historial-item";
     li.title = "Toca para cargar esta orden";
@@ -189,7 +198,7 @@ function render(e) {
   if (e.confirmar) $("#confirmacion-texto").textContent = String(e.confirmar);
 
   const tecla = e.tecla || "Ctrl+Alt+Shift+J";
-  $("#atajo").textContent = `${tecla} muestra u oculta · Esc oculta o para`;
+  $("#atajo").textContent = formato("{tecla} muestra u oculta · Esc oculta o para", { tecla });
   $("#tecla-vacio").textContent = tecla;
 
   if (e.aviso && e.aviso !== antes.aviso && f !== "error" && f !== "escucho") avisar(e.aviso);
@@ -236,7 +245,9 @@ function render(e) {
       const c = e.comida;
       $("#comida-que").textContent = c.que;
       $("#kcal").textContent = c.kcal;
-      $("#comida-prot").textContent = `${c.proteina_g} g de proteína` + (c.meta_proteina ? ` de ${c.meta_proteina} g al día` : "") + (c.gramos ? ` · unos ${c.gramos} g` : "");
+      $("#comida-prot").textContent = formato("{proteina_g} g de proteína", c)
+        + (c.meta_proteina ? formato(" de {meta_proteina} g al día", c) : "")
+        + (c.gramos ? formato(" · unos {gramos} g", c) : "");
       const parte = c.meta_proteina ? c.parte_meta : 0;
       $("#aro-num").textContent = c.meta_proteina ? `${Math.round(parte * 100)}%` : "–";
       $("#aro").style.strokeDashoffset = "314.16";
@@ -250,7 +261,9 @@ function render(e) {
     $("#borrador").value = e.borrador || "";
     if (e.borrador) $("#borrador").focus();
   }
-  if (v) $("#pegar-txt").textContent = `Pegar en «${v.titulo.slice(0, 34)}${v.titulo.length > 34 ? "…" : ""}»`;
+  if (v) $("#pegar-txt").textContent = formato("Pegar en «{titulo}»", {
+    titulo: v.titulo.slice(0, 34) + (v.titulo.length > 34 ? "…" : ""),
+  });
 
   const opciones = JSON.stringify(e.opciones || []);
   if (opciones !== antes.opciones) {
@@ -291,7 +304,7 @@ function preguntar(modo = null) {
   const caja = $("#texto");
   const texto = caja.value.trim();
   if (!texto && !modo) { caja.focus(); return; }
-  registrarOrden(texto || modo, modo || "ORDEN");
+  registrarOrden(texto || nombreModo(modo), modo || "ORDEN");
   caja.value = "";
   accion("/api/preguntar", { texto, modo });
 }

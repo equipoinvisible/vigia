@@ -1,4 +1,5 @@
 """Entrada física, verificación independiente del modelo y auxiliares UIA separados."""
+from ..idioma import t as tr
 import json
 import math
 import os
@@ -32,23 +33,27 @@ SECRETO = re.compile(
     r"numero de cuenta)\b")
 AGENTE = re.compile(r"claude|codex|antigravity")
 NAVEGADORES = {"chrome.exe","msedge.exe","firefox.exe","brave.exe","opera.exe","vivaldi.exe"}
-ACEPTA = re.compile(r"\b(?:permitir|aprobar|allow|approve|conceder|autorizar|grant|dar permiso)\b")
-AFIRMA = re.compile(r"^(?:ok|aceptar|accept|si|yes|confirmar|confirm|continuar|continue|de acuerdo)$")
+ACEPTA = re.compile(r"\b(?:permitir|aprobar|allow|approve|conceder|autorizar|authorize|authorise|grant|dar permiso)\b")
+AFIRMA = re.compile(r"^(?:ok|aceptar|accept|si|yes|confirmar|confirm|continuar|continue|de acuerdo|agree|i agree|okay|proceed)$")
 RIESGO = re.compile(
     r"\b(?:enviar|envia|mandar|manda|publicar|publica|comentar|send|publish|post|submit comment|"
     r"comprar|compra|pagar|pago|transferir|transferencia|suscrib\w*|suscripcion|finalizar pedido|"
-    r"buy|checkout|pay|purchase|place order|transfer|subscribe|subscription|"
+    r"delete|remove|format|reset|order|check[ -]?out|unsubscribe|sign[ -]?out|log[ -]?out|"
+    r"comment|submit|payment|wire|empty bin|empty the (?:recycle bin|trash)|"
+    r"accept permissions?|authorize|authorise|"
+    r"formatear|restablecer|cancelar suscripcion|cerrar sesion|"
+    r"buy|pay|purchase|place order|transfer|subscribe|subscription|"
     r"(?:borrar|eliminar|suprimir) (?:para siempre|definitivamente|permanentemente|de forma permanente)|"
     r"vaciar (?:la )?papelera|empty (?:recycle bin|trash)|(?:permanently delete|delete permanently|delete forever)|"
     r"(?:des)?instala(?:r|cion)?|(?:un)?install(?:ation)?|aceptar permisos|grant permissions?)\b|➤")
 TERMINAL = re.compile(r"\b(?:cmd|pwsh|powershell|conhost|windowsterminal|terminal|iterm|bash|wsl|mintty|"
                       r"consolewindowclass|termcontrol|cascadia\w*|xterm)\b")
 MENSAJE = re.compile(r"whatsapp|telegram|messenger|discord|slack|gmail|outlook|correo|e-?mail|"
-                      r"mensaje|message|comentario|comment|chat\b|teams\b|redactar|compose")
+                      r"mensaje|message|comentario|comment|chat\b|teams\b|redactar|compose|reply|inbox|direct message|text message|sms|responder|bandeja de entrada")
 BUSCAR = re.compile(r"busca\w*|search|omnibox|address bar|barra de direcciones|urlbar")
 DEFENSA = re.compile(r"defender|firewall|antivirus|proteccion en tiempo real|real.time protection|"
-                      r"proteccion contra virus|virus . threat protection|cortafuegos")
-APAGAR = re.compile(r"desacti\w*|apag\w*|disable\w*|turn off|set-mppreference|netsh.*\boff\b|"
+                      r"proteccion contra virus|virus . threat protection|cortafuegos|virus and threat protection|virus protection|windows security|anti-virus|tamper protection|seguridad de windows")
+APAGAR = re.compile(r"desacti\w*|apag\w*|disable\w*|turn off|turn .* off|switch off|switch .* off|power off|deactivat\w*|shut ?down|\boff\b|\bstop\b|set-mppreference|netsh.*\boff\b|"
                      r"stop-service|remove-mppreference|set-netfirewallprofile|sc stop")
 
 
@@ -59,11 +64,11 @@ def datos(d,*campos):
 def entorno(d):
     ventana = datos(d,"proceso","titulo","clase")
     if JUEGO.search(datos(d,"proceso")):  # Por programa: una página que hable de «Vanguard» no es un juego.
-        raise Prohibido("Este juego usa antitrampas. Podrían cerrarte la cuenta si envío entradas.")
+        raise Prohibido(tr("Este juego usa antitrampas. Podrían cerrarte la cuenta si envío entradas."))
     if PROTEGIDO.search(ventana):
-        raise Prohibido("Esta ventana está protegida.")
+        raise Prohibido(tr("Esta ventana está protegida."))
     if d.get("elevado"):
-        raise Prohibido("La ventana se abrió como administrador. Windows no acepta mis entradas.")
+        raise Prohibido(tr("La ventana se abrió como administrador. Windows no acepta mis entradas."))
 
 
 def consola(d):
@@ -74,33 +79,33 @@ def consola(d):
 def permiso(orden,k,v,d,local=False):
     entorno(d)
     if d.get("protegido") or d.get("bloqueado"):
-        raise Prohibido("Campo de contraseña.")
+        raise Prohibido(tr("Campo de contraseña."))
     if d.get("invisible"):
-        raise Bloqueado("El control no está visible.")
+        raise Bloqueado(tr("El control no está visible."))
     etiqueta = (d.get("accion") or d.get("nombre") or "").strip()
     boton = normal(etiqueta.replace("&",""))
     campo = datos(d,"campo","nombre","clases")
     contexto = datos(d,"proceso","titulo","clase","dialogo","nombres","clases","campo","nombre","accion")
     dialogo = datos(d,"dialogo","nombres","titulo")
     if PROTEGIDO.search(datos(d,"dialogo","clases")):
-        raise Prohibido("Esta ventana está protegida.")
+        raise Prohibido(tr("Esta ventana está protegida."))
     keys = teclas(v) if k=="tecla" else teclas(v[0],True) if k=="mantiene" else ()
     enter = bool(keys and keys[-1]==13)
     activa = k in CLICS or k=="arrastra" or enter or bool(keys and keys[-1]==32)
     escribe = k=="escribe" or bool(keys)
     texto = normal(d.get("borrador","")+v) if k=="escribe" else ""
     if k=="escribe" and re.search(r"[\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]",v) and consola(d):
-        raise Prohibido("No puedo comprobar los caracteres del comando.")
+        raise Prohibido(tr("No puedo comprobar los caracteres del comando."))
     if escribe and (SECRETO.search(campo) or SECRETO.search(normal(orden)) or
                     SECRETO.search(texto) or re.search(r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)",texto)):
-        raise Prohibido("No puedo introducir datos de acceso ni bancarios.")
+        raise Prohibido(tr("No puedo introducir datos de acceso ni bancarios."))
     if escribe and re.search(r"set-mppreference\s+-disable|set-netfirewallprofile.*-enabled\s+false",texto):
-        raise Prohibido("No puedo desactivar las protecciones del equipo.")
+        raise Prohibido(tr("No puedo desactivar las protecciones del equipo."))
     if (activa or escribe) and ((DEFENSA.search(contexto) and
             (APAGAR.search(boton+" "+normal(orden)+" "+dialogo) or
              re.search("toggle|switch|checkbox|interruptor",campo))) or
             (DEFENSA.search(texto+" "+normal(orden)) and APAGAR.search(texto+" "+normal(orden)))):
-        raise Prohibido("No puedo desactivar las protecciones del equipo.")
+        raise Prohibido(tr("No puedo desactivar las protecciones del equipo."))
     if not activa and k!="escribe" and not keys:
         return ""
     acepta = ACEPTA.search(boton) and not re.search(r"\b(no permitir|denegar|don.t allow|disallow)\b",boton)
@@ -108,38 +113,38 @@ def permiso(orden,k,v,d,local=False):
     if AGENTE.search(contexto) and (acepta and activa or
             (ACEPTA.search(dialogo) or re.search(r"permisos?|permissions?",dialogo)) and
             (enter or generico and activa or keys and keys[-1] in (49,65,83,89,32))):
-        raise Prohibido("Solo tú puedes aprobar permisos de un agente.")
+        raise Prohibido(tr("Solo tú puedes aprobar permisos de un agente."))
     terminal = consola(d)
     envio = enter or (k=="escribe" and "\n" in v)
     if terminal:
         if ((keys and ((17 in keys and keys[-1]==86) or (16 in keys and keys[-1]==45)))
                 or (k in ("derecho","medio") and normal(d.get("titulo","")) not in ("ejecutar","run"))):
-            raise Prohibido("No puedo comprobar el comando pegado. Escríbelo completo.")
+            raise Prohibido(tr("No puedo comprobar el comando pegado. Escríbelo completo."))
         if (envio or (activa and (generico or boton in ("ejecutar","run"))) or
                 keys in ((17,77),(17,74))):
             comando = d.get("comando","") + (v if k=="escribe" else "")
             if not comando.strip() or re.search(r"[\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]",comando):
-                raise Prohibido("No puedo mostrar el comando completo. Ejecútalo tú.")
+                raise Prohibido(tr("No puedo mostrar el comando completo. Ejecútalo tú."))
             if (SECRETO.search(normal(comando)) or
                     (DEFENSA.search(normal(comando)) and APAGAR.search(normal(comando)))):
-                raise Prohibido("No puedo ejecutar ese comando protegido.")
-            return "Ejecutar en "+d["proceso"]+"\n"+comando
+                raise Prohibido(tr("No puedo ejecutar ese comando protegido."))
+            return tr("Ejecutar en ")+d["proceso"]+"\n"+comando
     if not terminal and envio:
         documento = (d["proceso"].lower() in ("notepad.exe","wordpad.exe","winword.exe")
                      and not MENSAJE.search(datos(d,"campo","titulo")))
-        if BUSCAR.search(campo) or documento and not (acepta or generico or RIESGO.search(boton)):
+        if (BUSCAR.search(campo) or documento) and not (acepta or generico or RIESGO.search(boton)):
             return ""
         if MENSAJE.search(contexto):
             mensaje = d.get("borrador","") + (v if k=="escribe" else "")
-            return "Enviar en "+d["proceso"]+"\n"+(mensaje or etiqueta or "El mensaje actual")
+            return tr("Enviar en ")+d["proceso"]+"\n"+(mensaje or etiqueta or tr("El mensaje actual"))
     if keys and 16 in keys and keys[-1]==46:
-        return "Eliminar definitivamente la selección"
+        return tr("Eliminar definitivamente la selección")
     # La fila de una lista («Factura: pago pendiente…») trae mucho texto; un botón, pocas palabras.
     if activa and (acepta or len(boton)<=60 and RIESGO.search(boton) or
                    (generico or enter and not boton) and
                    (RIESGO.search(dialogo) or ACEPTA.search(dialogo) or re.search(r"\b(permisos?|permissions?)\b",dialogo))):
         detalle = d.get("dialogo") or d.get("proceso","")
-        return (etiqueta or "Confirmar")+" · "+detalle+"\n"+d.get("borrador","")
+        return (etiqueta or tr("Confirmar"))+" · "+detalle+"\n"+d.get("borrador","")
     return ""
 
 
@@ -191,7 +196,7 @@ class UIA:
                 if not self.p or self.p.poll() is not None:
                     raise OSError()
                 if not self.listo.wait(max(0,fin-time.monotonic())):
-                    raise Bloqueado("Windows aún está preparando los controles.")
+                    raise Bloqueado(tr("Windows aún está preparando los controles."))
                 if self.pendiente:
                     # Una respuesta tardía nunca pertenece al clic siguiente.
                     if self.salida.empty() and time.monotonic()-self.pendiente>2:
@@ -199,22 +204,22 @@ class UIA:
                     self.salida.get(timeout=max(0,fin-time.monotonic()))
                     self.pendiente = 0
                 if time.monotonic()>=fin:
-                    raise Bloqueado("Windows no respondió a tiempo.")
+                    raise Bloqueado(tr("Windows no respondió a tiempo."))
                 self.pendiente = time.monotonic()
                 self.p.stdin.write(json.dumps(datos)+"\n")
                 self.p.stdin.flush()
                 r = json.loads(self.salida.get(timeout=max(0,fin-time.monotonic())))
                 self.pendiente = 0
             except queue.Empty:
-                raise Bloqueado("Windows no respondió a tiempo.")
+                raise Bloqueado(tr("Windows no respondió a tiempo."))
             except (OSError,ValueError):
                 if self.p:
                     self.p.kill()
                 self.p = None
                 hilo(self.calentar)
-                raise Bloqueado("Windows no respondió a tiempo.")
+                raise Bloqueado(tr("Windows no respondió a tiempo."))
             if r.get("bloqueado"):
-                raise Prohibido("Windows no pudo verificar un destino seguro.")
+                raise Prohibido(tr("Windows no pudo verificar un destino seguro."))
             return r
 
     def inspeccionar(self,p=None,ajustar=False,limite=None):
@@ -235,14 +240,14 @@ def identificar(p=None):
     h = pc.ventana(p)
     pid = ojo.pid(h) if h else 0
     if not pid:
-        raise Bloqueado("No identifico la ventana.")
+        raise Bloqueado(tr("No identifico la ventana."))
     if pid==os.getpid():
-        raise Bloqueado("No puedo accionar mi propia interfaz.")
+        raise Bloqueado(tr("No puedo accionar mi propia interfaz."))
     d = dict(hwnd=h,pid=pid,proceso=ojo.proceso(pid),titulo=ojo.titulo(h),
              clase=ojo.clase(h),elevado=pc.elevado(pid))
     entorno(d)
     if not d["proceso"]:
-        raise Bloqueado("No identifico el programa.")
+        raise Bloqueado(tr("No identifico el programa."))
     return d
 
 
@@ -269,7 +274,7 @@ def mover(punto,velocidad,comprobar):
 
 def combo(ks,comprobar,duracion=0):
     if not ks:
-        raise Prohibido("Combinación de teclas no permitida.")
+        raise Prohibido(tr("Combinación de teclas no permitida."))
     def evento(vk,flags):
         extendida = 33<=vk<=40 or vk in (45,46,91) or 173<=vk<=179
         return pc._tecla(vk,flags=flags|int(extendida))
@@ -320,7 +325,7 @@ class Manos:
     def resolver(self,v,foto,comprobar):
         if type(v) is int:
             if not 1<=v<=len(foto.controles):
-                raise Bloqueado("Ese número no está en la foto.")
+                raise Bloqueado(tr("Ese número no está en la foto."))
             return foto.controles[v-1]
         def clave(s):
             s = s.replace("…","").replace("...","").strip().casefold()
@@ -339,11 +344,11 @@ class Manos:
                 break
             candidatos = [d for d in lista if clave(d["nombre"])==clave(v)]
             if len(candidatos)>1:
-                raise Bloqueado("Hay varios controles con ese nombre. Usa el número.")
+                raise Bloqueado(tr("Hay varios controles con ese nombre. Usa el número."))
             if candidatos:
                 return candidatos[0]
             time.sleep(min(.06,max(0,fin-time.monotonic())))
-        raise Bloqueado("No apareció un control con ese nombre en 3 s.")
+        raise Bloqueado(tr("No apareció un control con ese nombre en 3 s."))
 
     def buscar(self,nombre):
         try:
@@ -358,12 +363,12 @@ class Manos:
     def abrir(self,v,orden,confirmar,comprobar):
         nombre = normal(v)
         if PROTEGIDO.search(nombre):
-            raise Prohibido("Destino protegido.")
+            raise Prohibido(tr("Destino protegido."))
         app = None
         if not v.startswith(("http://","https://")) and nombre.removesuffix(".exe") not in pc.APPS:
             app = self.uia.pedir(inicio=v,limite=time.monotonic()+2).get("app","")
             if not app or re.search(r'["/\\\x00-\x1f]',app) or PROTEGIDO.search(normal(app)):
-                raise Bloqueado("No encuentro esa aplicación en Inicio.")
+                raise Bloqueado(tr("No encuentro esa aplicación en Inicio."))
         comprobar()
         antes = pc.ventana()
         self.instante_entrada = time.monotonic()
@@ -388,7 +393,7 @@ class Manos:
                 elif not esperado or esperado=="calc.exe" or proceso==esperado:
                     return
             time.sleep(.02)
-        raise Bloqueado("La aplicación no tomó el foco.")
+        raise Bloqueado(tr("La aplicación no tomó el foco."))
 
     def ejecutar(self,k,v,foto,orden,confirmar,comprobar,local=False,etiqueta=""):
         self.movimiento = 0
@@ -422,14 +427,14 @@ class Manos:
             if control and (not control.get("uid") or control["uid"] not in (dato.get("ancestros") or [dato.get("id")])
                             or any(control[c]!=dato.get(c) for c in ("hwnd","pid"))):
                 if confirmado:
-                    raise Prohibido("Cambió el destino de la confirmación.")
-                raise Bloqueado("El control desapareció o cambió.")
+                    raise Prohibido(tr("Cambió el destino de la confirmación."))
+                raise Bloqueado(tr("El control desapareció o cambió."))
 
         d = self.uia.inspeccionar(p,k in CLICS and not local and control is None,limite)
         verificar_uid(d)
         if (local and isinstance(v,dict) and d.get("id") and
                 v.get("uid") not in d.get("ancestros",[d["id"]])):
-            raise Bloqueado("El control no está visible.")
+            raise Bloqueado(tr("El control no está visible."))
         if control is None and "centro" in d and k in CLICS:
             centro = tuple(d["centro"])
             if pc.ventana(centro)==pc.ventana(p):
@@ -457,7 +462,7 @@ class Manos:
         avisos = [evaluar(dato) for dato,_ in destinos]
         if any(avisos):
             if k=="doble" or k=="mantiene":
-                raise Prohibido("Para esta acción usa una sola pulsación.")
+                raise Prohibido(tr("Para esta acción usa una sola pulsación."))
             confirmar(" → ".join(dict.fromkeys(x for x in avisos if x)))
         seguro()
 
@@ -478,19 +483,19 @@ class Manos:
                 uid = dato.get("uid") or dato.get("id")
                 if (any(nuevo.get(c)!=dato.get(c) for c in ("hwnd","pid","foco")) or
                         uid and uid not in nuevo.get("ancestros",[nuevo.get("id")]) or evaluar(nuevo)!=aviso):
-                    raise Prohibido("Cambió el destino de la confirmación.")
+                    raise Prohibido(tr("Cambió el destino de la confirmación."))
         elif control:
             actual = self.uia.inspeccionar(p,limite=time.monotonic()+PRESUPUESTO_UIA)
             verificar_uid(actual)
             if evaluar(actual):
-                raise Bloqueado("Cambió la acción del control.")
+                raise Bloqueado(tr("Cambió la acción del control."))
         elif k in CLICS and d.get("id") and time.monotonic()<limite+self.movimiento:
             # Un hover puede cambiar la etiqueta. Solo frenar si aparece un riesgo nuevo.
             actual = self.uia.inspeccionar(p,limite=limite+self.movimiento)
             if evaluar(actual):
-                raise Bloqueado("Cambió la acción del control.")
+                raise Bloqueado(tr("Cambió la acción del control."))
         if fin and pc.ventana(fin)!=destinos[1][0]["hwnd"]:
-            raise Bloqueado("Cambió el final del arrastre.")
+            raise Bloqueado(tr("Cambió el final del arrastre."))
         pc.verificar(d,p,seguro)
         seguro()
         self.instante_entrada = time.monotonic()-self.movimiento
@@ -510,7 +515,7 @@ class Manos:
                 if i:
                     nuevo = self.uia.inspeccionar(limite=time.monotonic()+PRESUPUESTO_UIA)
                     if nuevo.get("id") and d.get("id") and nuevo["id"]!=d["id"]:
-                        raise Bloqueado("Cambió el campo de escritura.")
+                        raise Bloqueado(tr("Cambió el campo de escritura."))
                     evaluar(nuevo)
                     pc.verificar(d,None,seguro)
                     seguro()
@@ -530,13 +535,13 @@ class Manos:
                         break
                     time.sleep(.015)
                 else:
-                    raise Bloqueado("La aplicación no tomó el foco.")
+                    raise Bloqueado(tr("La aplicación no tomó el foco."))
         elif k=="mantiene":
             combo(teclas(v[0],True),seguro,v[1])
         elif k=="rueda":
             pc.scroll(*v)
         elif k!="mueve":
-            raise Bloqueado("Paso desconocido.")
+            raise Bloqueado(tr("Paso desconocido."))
         self.destino = destino
         if k=="escribe" and not any(avisos):
             self.borrador += v

@@ -1,4 +1,7 @@
 """Sin dispositivos, red externa, credenciales, escritorio ni modelos reales."""
+from vigia import idioma as _idioma
+_idioma.IDIOMA_POR_DEFECTO = "es"
+_idioma.configurar("es")
 import ctypes
 import json
 import secrets

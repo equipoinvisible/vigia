@@ -1,4 +1,5 @@
 """Coordinación de Vista y voz, aun cuando viven en procesos distintos de Windows."""
+from .idioma import t as tr
 import ctypes
 import json
 import mmap
@@ -35,7 +36,7 @@ class Canal:
     def _datos(self):
         with self._mutex("Estado") as (h, _):
             if _esperar(h, 1000) not in (0, 128):
-                raise OSError("No se pudo coordinar el turno.")
+                raise OSError(tr("No se pudo coordinar el turno."))
             try:
                 bruto = self.memoria[:].partition(b"\0")[0]
                 d = json.loads(bruto) if bruto else dict(_libre)
@@ -93,7 +94,7 @@ class Canal:
             return True
 
     def confirmar(self, texto, hablar):
-        hablar(texto + ". ¿Lo hago?")
+        hablar(texto + tr(". ¿Lo hago?"))
         fin = time.monotonic() + 8
         with self._datos() as d:
             if d.get("parar") or not d["activo"]:

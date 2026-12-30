@@ -1,4 +1,7 @@
 """HTTP por loopback. Las direcciones de la LAN y la entrada de Windows son ficticias."""
+from vigia import idioma as _idioma
+_idioma.IDIOMA_POR_DEFECTO = "es"
+_idioma.configurar("es")
 import http.client
 import json
 import secrets

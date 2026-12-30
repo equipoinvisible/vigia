@@ -11,6 +11,7 @@ import queue
 import threading
 import time
 
+from ..idioma import t as tr
 from .. import entrada_pc as pc, ojo
 
 FONDO = "#051629"
@@ -471,7 +472,7 @@ class Barra:
             relief="flat", bd=0, highlightthickness=0,
         )
         guia = tk.Label(
-            canvas, text=TEXTO_GUIA, font=("Segoe UI", 14),
+            canvas, text=tr(TEXTO_GUIA), font=("Segoe UI", 14),
             bg=FONDO, fg=GUIA, bd=0, highlightthickness=0, anchor="w", cursor="xterm",
         )
 

@@ -1,4 +1,7 @@
 """Pruebas sin ventanas, foco ni movimiento del mouse para la barra, gestos del orbe y freno."""
+from vigia import idioma as _idioma
+_idioma.IDIOMA_POR_DEFECTO = "es"
+_idioma.configurar("es")
 import ctypes as c
 import math
 import threading

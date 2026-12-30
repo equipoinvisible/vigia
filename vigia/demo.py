@@ -1,15 +1,20 @@
 """Modo demostración: el HUD lleno con datos inventados, sin mirar tu pantalla ni llamar a Claude. Sirve para capturas y para diseñar."""
+from .idioma import t as tr
 from . import ojo
 
-OPCIONES = ["YouTube", "Correo", "Calendario", "Notas"]
-ESTADO = {
-    "ventana": {"titulo": "Cómo dormir mejor para recuperar músculo · Navegador", "proceso": "msedge.exe", "fuente": "ventana", "ancho": 960, "alto": 600},
-    "pregunta": "Resumir",
-    "modo": "resumir",
-    "respuesta": ("Es una guía sobre sueño y recuperación muscular. Lo central: dormir de 7 a 9 horas mejora la reparación del músculo "
-                  "y el rendimiento del día siguiente; con menos de 6 horas rindes peor y te cuesta más recuperarte.\n"
-                  "Lo práctico: misma hora para acostarte, cuarto oscuro y fresco, y nada de pantallas en la última hora."),
-}
+def opciones():
+    return ["YouTube", tr("Correo"), tr("Calendario"), tr("Notas")]
+
+
+def estado():
+    return {
+        "ventana": {"titulo": tr("Cómo dormir mejor para recuperar músculo · Navegador"), "proceso": "msedge.exe", "fuente": "ventana", "ancho": 960, "alto": 600},
+        "pregunta": tr("Resumir"),
+        "modo": "resumir",
+        "respuesta": (tr("Es una guía sobre sueño y recuperación muscular. Lo central: dormir de 7 a 9 horas mejora la reparación del músculo "
+                      "y el rendimiento del día siguiente; con menos de 6 horas rindes peor y te cuesta más recuperarte.\n"
+                      "Lo práctico: misma hora para acostarte, cuarto oscuro y fresco, y nada de pantallas en la última hora.")),
+    }
 
 
 def captura(ancho=960, alto=600):

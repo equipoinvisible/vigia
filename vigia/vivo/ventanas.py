@@ -1,4 +1,5 @@
 """Ventanas Win32 sin activación y eventos físicos. Todos los HWND viven en el hilo de la interfaz."""
+from ..idioma import t as tr
 import ctypes as c
 from ctypes import wintypes as w
 import json
@@ -76,7 +77,7 @@ class Capa:
     def __init__(self,pila,ancho,alto,interactivo=False):
         self.s = pila.enter_context(Superficie(ancho,alto))
         estilo = 0x08080088 | (0 if interactivo else 0x20)
-        self.h = crear(estilo,"VistaVivo","Vigía Vivo",0x80000000,0,0,ancho,alto,None,None,mod,None)
+        self.h = crear(estilo,"VistaVivo",tr("Vigía Vivo"),0x80000000,0,0,ancho,alto,None,None,mod,None)
         if not self.h:
             raise c.WinError(c.get_last_error())
         pila.callback(destruir,self.h)
@@ -85,7 +86,7 @@ class Capa:
 
     def excluir(self,si):
         if not afinidad(self.h,17 if si else 0):
-            raise OSError("No pude proteger la capa de las capturas.")
+            raise OSError(tr("No pude proteger la capa de las capturas."))
 
     def ver(self,si):
         if si!=self.visible:
@@ -168,7 +169,7 @@ class Escritorio:
             if self.motor.activo:
                 self.motor.parar()
             else:
-                self.motor.fase("dormido","La voz de Vigía está apagada. Haz doble clic y escríbeme.")
+                self.motor.fase("dormido",tr("La voz de Vigía está apagada. Haz doble clic y escríbeme."))
         else:
             senal("Micro" if permanente else "Escucha")
 
@@ -189,7 +190,7 @@ class Escritorio:
 
     def _frenar_mouse(self):
         self.motor.parar(True)
-        self.avisar("dormido",MENSAJE_FRENO,0)
+        self.avisar("dormido",tr(MENSAJE_FRENO),0)
 
     def escribir(self,alternar=False):
         if not self.barra:
@@ -228,16 +229,16 @@ class Escritorio:
             self._ventana_previa = previo
         m,vel = menu_nuevo(),menu_nuevo()
         velocidades = ("normal","rapida","instantanea")
-        for i,t in enumerate(("Normal","Rápida","Instantánea")):
+        for i,t in enumerate(("Normal",tr("Rápida"),tr("Instantánea"))):
             agregar(vel,8 if self.motor.manos.velocidad==velocidades[i] else 0,10+i,t)
         voz = self.demo or oyendo() is not None
-        agregar(m,(8 if self.permanente else 0) if voz else 1,1,"Escuchar siempre" if voz else "Micrófono (la voz está apagada)")
-        agregar(m,0,2,"Escribir")
-        agregar(m,0,3,"Parar")
-        agregar(m,16,vel,"Velocidad")
-        agregar(m,8 if self.grabar else 0,4,"Salir en mis grabaciones")
-        agregar(m,8 if self.juego else 0,5,"Ocultar mientras juego")
-        agregar(m,0,6,"Cerrar")
+        agregar(m,(8 if self.permanente else 0) if voz else 1,1,tr("Escuchar siempre") if voz else tr("Micrófono (la voz está apagada)"))
+        agregar(m,0,2,tr("Escribir"))
+        agregar(m,0,3,tr("Parar"))
+        agregar(m,16,vel,tr("Velocidad"))
+        agregar(m,8 if self.grabar else 0,4,tr("Salir en mis grabaciones"))
+        agregar(m,8 if self.juego else 0,5,tr("Ocultar mientras juego"))
+        agregar(m,0,6,tr("Cerrar"))
         i = menu_ver(m,0x102,*pc.cursor(),0,self.orbe.h,None)
         menu_fin(m)
         if i==1:
@@ -337,7 +338,7 @@ class Escritorio:
     def rotulo(self,texto):
         s = self.burbuja.s
         s.limpiar()
-        ancho = 26 if texto.startswith("Escribir en terminal\n") else 37
+        ancho = 26 if texto.startswith(tr("Escribir en terminal\n")) else 37
         lineas = [l for p in texto.split("\n") for l in textwrap.wrap(p,ancho,replace_whitespace=False,
                    drop_whitespace=False) or [""]]
         self.alto = min(s.h,26+24*len(lineas))
